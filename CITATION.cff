@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use SOLARIS AEGIS in your research, teaching, or publications, please cite it using the metadata below."
+title: "SOLARIS AEGIS: Kardashev Type II Stellar Engineering & Deep-Time Threat Defense Simulator"
+version: 1.0.0
+date-released: 2026-12-30
+license: AGPL-3.0-or-later
+authors:
+  - family-names: "Ryan"
+    given-names: "Michael James"
+    orcid: "https://orcid.org/0009-0004-3443-3194"
+    affiliation: "The Open University; bmvp.ai ltd"
+repository-code: "https://github.com/Michaeljamesryan/Solaris-Aegis"
+url: "https://bmvp.ai"
+keywords:
+  - dyson-swarm
+  - kardashev-scale
+  - stellar-engineering
+  - planetary-defense
+  - agent-based-modeling
+  - fair-data
+  - reproducible-research
