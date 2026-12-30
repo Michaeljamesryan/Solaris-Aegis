@@ -26,7 +26,7 @@
 
 ## Citation
 Cite the Zenodo DOI directly: [10.5281/zenodo.25774427](https://doi.org/10.5281/zenodo.25774427).
-
+**Methods & Software Paper:** [10.5281/zenodo.25774687](https://doi.org/10.5281/zenodo.25774687)
 ## License (Dual-Licensed)
 - **Open-Source Core (Academic & Personal Use):** Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See `LICENSE` for full terms.
 - **Commercial Licensing & `bmvp.ai Pro`:** For commercial deployment, white-labeling, institutional/school site licenses, museum kiosks, or Pro batch-analytics features, contact **michael@bmvp.ai** ([bmvp.ai ltd](https://bmvp.ai)).
