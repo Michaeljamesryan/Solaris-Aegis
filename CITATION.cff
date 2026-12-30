@@ -3,6 +3,7 @@ message: "If you use SOLARIS AEGIS in your research, teaching, or publications, 
 title: "SOLARIS AEGIS: Kardashev Type II Stellar Engineering & Deep-Time Threat Defense Simulator"
 version: 1.0.0
 date-released: 2026-12-30
+doi: 10.5281/zenodo.25774427
 license: AGPL-3.0-or-later
 authors:
   - family-names: "Ryan"
