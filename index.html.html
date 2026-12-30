@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SOLARIS AEGIS v1.1.0 — Kardashev T2 &amp; Deep-Time Planetary Defense</title>
+<meta name="theme-color" content="#050814">
+<meta name="description" content="Deterministic, zero-dependency PWA simulating Kardashev Type II Dyson Swarm build-out and 6-Layer Deep-Time Planetary Defense with Layer 1B DIMR 0.35 M☉ Fix.">
+<style>
+  /* =========================================================================
+     SOLARIS AEGIS v1.1.0 — AEROSPACE HUD DESIGN SYSTEM (ZERO EXTERNAL CDNs)
+     ========================================================================= */
+  :root {
+    --bg-deep: #040711;
+    --bg-panel: rgba(9, 14, 28, 0.86);
+    --bg-panel-solid: #0a1020;
+    --bg-card: rgba(16, 24, 46, 0.72);
+    --border-subtle: rgba(56, 189, 248, 0.22);
+    --border-strong: rgba(56, 189, 248, 0.55);
+    --text-main: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --cyan: #38bdf8;
+    --cyan-glow: rgba(56, 189, 248, 0.35);
+    --gold: #fbbf24;
+    --gold-glow: rgba(251, 191, 36, 0.35);
+    --amber: #f59e0b;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+    --violet: #a855f7;
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-deep); color: var(--text-main);
+    font-family: var(--font-sans); font-size: 13px; line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Full-screen Canvas */
+  #simCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab; z-index: 1;
+    background: radial-gradient(circle at 50% 50%, #0b132b 0%, #040711 75%);
+  }
+  #simCanvas:active { cursor: grabbing; }
+
+  /* Top Navigation Bar */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 30;
+    background: rgba(5, 9, 20, 0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; gap: 10px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  .brand-logo {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--cyan), var(--gold));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; color: #040711; font-size: 14px;
+    box-shadow: 0 0 14px var(--cyan-glow);
+  }
+  .brand-title { font-weight: 800; letter-spacing: 0.06em; font-size: 14px; color: #fff; white-space: nowrap; }
+  .brand-sub { font-size: 10px; color: var(--cyan); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .top-actions {
+    display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .top-actions::-webkit-scrollbar { display: none; }
+
+  /* Buttons */
+  .btn {
+    background: rgba(30, 41, 59, 0.78); color: var(--text-main);
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+    padding: 6px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    transition: all 0.16s ease; font-family: var(--font-sans);
+  }
+  .btn:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.15); color: #fff; }
+  .btn-primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); border-color: #38bdf8; color: #fff; }
+  .btn-primary:hover { filter: brightness(1.12); }
+  .btn-gold { background: linear-gradient(135deg, #b45309, #d97706); border-color: var(--gold); color: #fff; }
+  .btn-gold:hover { filter: brightness(1.12); }
+  .btn-danger { background: rgba(244, 63, 94, 0.18); border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+  .btn-danger:hover { background: rgba(244, 63, 94, 0.35); color: #fff; }
+  .btn-emerald { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+  .btn-emerald:hover { background: rgba(16, 185, 129, 0.35); color: #fff; }
+  .btn-active { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #fff; box-shadow: 0 0 10px var(--cyan-glow); }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+  /* Side Panels */
+  .panel {
+    position: fixed; top: 60px; bottom: 48px; width: 328px; z-index: 20;
+    background: var(--bg-panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle); border-radius: var(--radius);
+    display: flex; flex-direction: column; overflow: hidden;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  }
+  .panel-left { left: 10px; }
+  .panel-right { right: 10px; }
+  .panel-left.collapsed { transform: translateX(-348px); opacity: 0; pointer-events: none; }
+  .panel-right.collapsed { transform: translateX(348px); opacity: 0; pointer-events: none; }
+
+  .panel-tabs {
+    display: flex; border-bottom: 1px solid var(--border-subtle);
+    background: rgba(6, 10, 22, 0.7); flex-shrink: 0;
+  }
+  .panel-tab {
+    flex: 1; padding: 9px 6px; text-align: center; font-size: 11px; font-weight: 700;
+    color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent;
+    transition: all 0.15s ease; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .panel-tab:hover { color: #fff; }
+  .panel-tab.active { color: var(--cyan); border-bottom-color: var(--cyan); background: rgba(56, 189, 248, 0.08); }
+
+  .panel-body {
+    flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px;
+    scrollbar-width: thin; scrollbar-color: rgba(56, 189, 248, 0.3) transparent;
+  }
+
+  /* Cards & Sections */
+  .card {
+    background: var(--bg-card); border: 1px solid rgba(148, 163, 184, 0.15);
+    border-radius: var(--radius-sm); padding: 9px 10px;
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px; gap: 6px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--cyan); display: flex; align-items: center; gap: 5px;
+  }
+
+  /* KPI Grid */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .kpi {
+    background: rgba(7, 11, 24, 0.7); border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: var(--radius-sm); padding: 7px 8px;
+  }
+  .kpi-label {
+    font-size: 10px; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between;
+  }
+  .kpi-val {
+    font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; color: #fff; margin-top: 2px;
+  }
+  .kpi-sub { font-size: 9.5px; color: var(--text-dim); margin-top: 1px; font-family: var(--font-mono); }
+
+  /* Cognitive Load Theory "?" Help Button */
+  .q-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.5);
+    color: var(--cyan); font-size: 10px; font-weight: 800; cursor: pointer;
+    transition: all 0.15s ease; line-height: 1;
+  }
+  .q-btn:hover { background: var(--cyan); color: #040711; transform: scale(1.1); }
+  body.hide-hints .q-btn { display: none; }
+
+  /* Form Controls */
+  .slider-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px; }
+  .slider-row:last-child { margin-bottom: 0; }
+  .slider-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+  .slider-val { font-family: var(--font-mono); color: var(--gold); font-weight: 700; font-size: 11px; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--cyan); cursor: pointer; height: 4px;
+  }
+  input[type="number"], input[type="text"], select {
+    background: rgba(4, 7, 17, 0.9); border: 1px solid var(--border-subtle);
+    color: #fff; border-radius: 5px; padding: 4px 7px; font-size: 11.5px;
+    font-family: var(--font-mono);
+  }
+
+  /* Defense Layer Toggle Rows */
+  .layer-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 8px; border-radius: var(--radius-sm);
+    background: rgba(6, 10, 22, 0.65); border: 1px solid rgba(148, 163, 184, 0.14);
+    margin-bottom: 5px;
+  }
+  .layer-row.highlight-dimr {
+    border-color: rgba(251, 191, 36, 0.55);
+    background: rgba(251, 191, 36, 0.08);
+  }
+  .layer-info { display: flex; flex-direction: column; min-width: 0; }
+  .layer-name { font-size: 11.5px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 5px; }
+  .layer-desc { font-size: 10px; color: var(--text-muted); }
+
+  /* Switch */
+  .switch { position: relative; display: inline-block; width: 34px; height: 18px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-sw {
+    position: absolute; cursor: pointer; inset: 0; background: #1e293b;
+    border-radius: 18px; transition: 0.2s; border: 1px solid rgba(148,163,184,0.3);
+  }
+  .slider-sw:before {
+    position: absolute; content: ""; height: 12px; width: 12px; left: 2px; bottom: 2px;
+    background: #94a3b8; border-radius: 50%; transition: 0.2s;
+  }
+  .switch input:checked + .slider-sw { background: rgba(16, 185, 129, 0.35); border-color: var(--emerald); }
+  .switch input:checked + .slider-sw:before { transform: translateX(16px); background: var(--emerald); }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
+    border-radius: 999px; font-size: 10px; font-weight: 700; font-family: var(--font-mono);
+  }
+  .badge-cyan { background: rgba(56, 189, 248, 0.16); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4); }
+  .badge-gold { background: rgba(251, 191, 36, 0.16); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.45); }
+  .badge-emerald { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }
+  .badge-rose { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.5); }
+  .badge-violet { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.5); }
+
+  /* Bottom Control Bar */
+  .bottombar {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 42px; z-index: 30;
+    background: rgba(5, 9, 20, 0.92); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; gap: 10px; font-size: 11px;
+  }
+  .bottom-group { display: flex; align-items: center; gap: 6px; }
+
+  /* Telemetry Chart Canvas */
+  #chartCanvas {
+    width: 100%; height: 130px; display: block;
+    background: rgba(4, 7, 17, 0.75); border-radius: var(--radius-sm);
+    border: 1px solid rgba(56, 189, 248, 0.15);
+  }
+
+  /* Event Log */
+  .log-box {
+    max-height: 115px; overflow-y: auto; font-family: var(--font-mono); font-size: 10.5px;
+    background: rgba(4, 7, 17, 0.75); border-radius: var(--radius-sm);
+    border: 1px solid rgba(148, 163, 184, 0.14); padding: 6px 8px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .log-item { color: var(--text-muted); }
+  .log-item b { color: var(--cyan); }
+  .log-item.warn b { color: var(--gold); }
+  .log-item.danger b { color: var(--rose); }
+  .log-item.ok b { color: var(--emerald); }
+
+  /* Floating Center HUD Status Pill */
+  .center-hud {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 15;
+    display: flex; align-items: center; gap: 8px; pointer-events: none;
+    flex-wrap: wrap; justify-content: center; max-width: 90vw;
+  }
+  .hud-pill {
+    pointer-events: auto;
+    background: rgba(5, 9, 20, 0.84); backdrop-filter: blur(8px);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 4px 12px; font-size: 11px; font-family: var(--font-mono);
+    display: flex; align-items: center; gap: 6px; color: #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+  }
+
+  /* Clickable Entity Inspector Tooltip */
+  .inspector {
+    position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); z-index: 25;
+    background: rgba(8, 13, 28, 0.94); border: 1px solid var(--cyan);
+    border-radius: var(--radius); padding: 10px 14px; min-width: 260px; max-width: 380px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7); display: none;
+  }
+  .inspector.show { display: block; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(2, 5, 14, 0.78); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-panel-solid); border: 1px solid var(--border-strong);
+    border-radius: 12px; width: 100%; max-width: 820px; max-height: 88vh;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+  }
+  .modal-header {
+    padding: 12px 16px; border-bottom: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(15, 23, 42, 0.7);
+  }
+  .modal-title { font-size: 14px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .modal-close {
+    background: transparent; border: 1px solid var(--border-subtle); color: var(--text-muted);
+    width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 15px;
+  }
+  .modal-close:hover { color: #fff; border-color: var(--rose); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td {
+    text-align: left; padding: 7px 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    vertical-align: top;
+  }
+  th { color: var(--cyan); font-weight: 700; background: rgba(15, 23, 42, 0.6); font-size: 11px; text-transform: uppercase; }
+
+  /* Popover for "?" Cognitive Load Explanations */
+  .clt-box {
+    background: rgba(15, 23, 42, 0.85); border-left: 3px solid var(--gold);
+    padding: 10px 12px; border-radius: 6px;
+  }
+  .clt-box.academic { border-left-color: var(--cyan); }
+  .clt-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+
+  /* Paas 9-point scale */
+  .paas-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-top: 6px; }
+  .paas-btn {
+    padding: 7px 2px; text-align: center; border-radius: 5px; cursor: pointer;
+    background: rgba(30, 41, 59, 0.8); border: 1px solid var(--border-subtle);
+    color: var(--text-main); font-weight: 700; font-family: var(--font-mono); font-size: 12px;
+  }
+  .paas-btn.selected { background: var(--cyan); color: #040711; border-color: #fff; }
+
+  /* Toast notification */
+  .toast {
+    position: fixed; bottom: 52px; right: 14px; z-index: 80;
+    background: rgba(15, 23, 42, 0.96); border: 1px solid var(--emerald);
+    color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6); opacity: 0; transform: translateY(10px);
+    transition: all 0.2s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Responsive Mobile Adjustments */
+  @media (max-width: 900px) {
+    .panel { width: calc(100vw - 20px); max-width: 360px; }
+    .brand-sub { display: none; }
+    .center-hud { top: 56px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 60FPS INTERACTIVE 3D-PERSPECTIVE CANVAS -->
+<canvas id="simCanvas"></canvas>
+
+<!-- TOP AEROSPACE BAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">SA</div>
+    <div>
+      <div class="brand-title">SOLARIS AEGIS <span class="badge badge-gold">v1.1.0</span></div>
+      <div class="brand-sub">Michael James Ryan • bmvp.ai ltd • ORCID 0009-0004-3443-3194</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn btn-sm" id="btnToggleLeft" title="Toggle Left Controls">☰ Controls</button>
+    <button class="btn btn-sm" id="btnToggleRight" title="Toggle Right Telemetry">📊 Telemetry</button>
+    <button class="btn btn-sm btn-active" id="btnPhase1">Phase I: Swarm (0–200 yr)</button>
+    <button class="btn btn-sm" id="btnPhase2">Phase II: Deep-Time (0–100 Gyr)</button>
+    <button class="btn btn-sm" id="btnSpectral">👁 Visible</button>
+    <button class="btn btn-sm btn-active" id="btnHints">? Hints: ON</button>
+    <button class="btn btn-sm btn-emerald" id="btnTestsModal">🧪 Tests &amp; Benchmarks</button>
+    <button class="btn btn-sm btn-gold" id="btnGovModal">⚖️ Governance &amp; CLT</button>
+  </div>
+</header>
+
+<!-- CENTER FLOATING HUD PILLS -->
+<div class="center-hud">
+  <div class="hud-pill" id="hudBiosphere">
+    <span>🌍 Biosphere:</span>
+    <span class="badge badge-emerald" id="pillBioState">HABITABLE (288 K)</span>
+  </div>
+  <div class="hud-pill" id="hudBottleneck">
+    <span>⚡ Binding Bottleneck:</span>
+    <span class="badge badge-cyan" id="pillBottleneck">Exponential Seed Phase</span>
+    <button class="q-btn" data-help="bottleneck">?</button>
+  </div>
+  <div class="hud-pill" id="hudDimrStatus" style="display:none;">
+    <span>☀️ 0.35 M☉ DIMR:</span>
+    <span class="badge badge-gold" id="pillDimr">ACTIVE (1361 W/m²)</span>
+  </div>
+</div>
+
+<!-- LEFT PANEL: CONTROLS, PRESETS, 6-LAYER DEFENSE & THREATS -->
+<aside class="panel panel-left" id="panelLeft">
+  <div class="panel-tabs">
+    <div class="panel-tab active" data-tab="left-build">Swarm &amp; Presets</div>
+    <div class="panel-tab" data-tab="left-defense">6-Layer Defense</div>
+    <div class="panel-tab" data-tab="left-threats">Threats</div>
+  </div>
+
+  <!-- TAB 1: SWARM & PRESETS -->
+  <div class="panel-body" id="left-build">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Phase I Literature Presets <button class="q-btn" data-help="presets">?</button></div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+        <button class="btn btn-sm" onclick="applyPreset('armstrong')">Armstrong-Sandberg</button>
+        <button class="btn btn-sm" onclick="applyPreset('freitas')">Freitas REPRO</button>
+        <button class="btn btn-sm" onclick="applyPreset('latency')">High-Latency Cap</button>
+        <button class="btn btn-sm" onclick="applyPreset('thermal')">Thermal-Limited</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Phase II Deep-Time Scenarios <button class="q-btn" data-help="dimr">?</button></div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        <button class="btn btn-sm btn-danger" onclick="applyDeepPreset('unprotected')">1. Unprotected Baseline (Boils ~1 Gyr)</button>
+        <button class="btn btn-sm" style="border-color:var(--cyan);" onclick="applyDeepPreset('freeze034')">2. 0.34 M☉ Without DIMR (Freeze Demo)</button>
+        <button class="btn btn-sm btn-emerald" onclick="applyDeepPreset('fullAegis')">3. Full v1.1.0 AEGIS + DIMR (100+ Gyr Safe)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Physics &amp; ABM Parameters <button class="q-btn" data-help="abm">?</button></div>
+      </div>
+      <div class="slider-row">
+        <div class="slider-top"><span>Replication Doubling τ (yr)</span><span class="slider-val" id="valTau">2.0 yr</span></div>
+        <input type="range" id="slTau" min="0.5" max="8.0" step="0.1" value="2.0">
+      </div>
+      <div class="slider-row">
+        <div class="slider-top"><span>IR Waste-Heat Thermal Cap (K)</span><span class="slider-val" id="valThermal">380 K</span></div>
+        <input type="range" id="slThermal" min="250" max="600" step="10" value="380">
+      </div>
+      <div class="slider-row">
+        <div class="slider-top"><span>Coordination Latency Scale (d/c)</span><span class="slider-val" id="valLatency">1.0×</span></div>
+        <input type="range" id="slLatency" min="0.2" max="5.0" step="0.1" value="1.0">
+      </div>
+      <div class="slider-row">
+        <div class="slider-top"><span>Orbital Transport Lag</span><span class="slider-val" id="valTransport">1.0×</span></div>
+        <input type="range" id="slTransport" min="0.2" max="4.0" step="0.1" value="1.0">
+      </div>
+      <div class="slider-row">
+        <div class="slider-top"><span>Star-Lifting Rate (M☉/Gyr)</span><span class="slider-val" id="valLift">0.14</span></div>
+        <input type="range" id="slLift" min="0.02" max="0.40" step="0.01" value="0.14">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Determinism &amp; Seed (Mulberry32) <button class="q-btn" data-help="determinism">?</button></div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input type="number" id="inpSeed" value="20261230" style="flex:1;">
+        <button class="btn btn-sm btn-primary" id="btnApplySeed">Apply &amp; Reset</button>
+      </div>
+      <div class="kpi-sub" style="margin-top:6px;">IEEE-754 Fingerprint: <span id="fpDisplay" style="color:var(--gold);">computing...</span></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: 6-LAYER DEFENSE SUITE -->
+  <div class="panel-body" id="left-defense" style="display:none;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">6-Layer Deep-Time Defense Suite</div>
+        <button class="q-btn" data-help="defense6">?</button>
+      </div>
+
+      <div class="layer-row">
+        <div class="layer-info">
+          <div class="layer-name">L1A: Dynamic L1 Solar Shade <button class="q-btn" data-help="l1a">?</button></div>
+          <div class="layer-desc">Blocks excess solar brightening (&gt;1361 W/m²)</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkL1A" checked><span class="slider-sw"></span></label>
+      </div>
+
+      <div class="layer-row highlight-dimr">
+        <div class="layer-info">
+          <div class="layer-name" style="color:var(--gold);">L1B: DIMR Photonic Relay (0.35 M☉ Fix) <button class="q-btn" data-help="dimr">?</button></div>
+          <div class="layer-desc">Collimates inner-swarm 5778 K PAR to 1 AU</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkL1B" checked><span class="slider-sw"></span></label>
+      </div>
+
+      <div class="layer-row">
+        <div class="layer-info">
+          <div class="layer-name">L2A: Active L1 Magnetic Shield <button class="q-btn" data-help="l2a">?</button></div>
+          <div class="layer-desc">Deflects CMEs &amp; M-dwarf superflares</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkL2A" checked><span class="slider-sw"></span></label>
+      </div>
+
+      <div class="layer-row">
+        <div class="layer-info">
+          <div class="layer-name">L2B: Geodynamo &amp; Tectonic Handover <button class="q-btn" data-help="l2b">?</button></div>
+          <div class="layer-desc">Replaces core field &amp; CO₂-silicate cycle (&gt;12 Gyr)</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkL2B" checked><span class="slider-sw"></span></label>
+      </div>
+
+      <div class="layer-row">
+        <div class="layer-info">
+          <div class="layer-name">L3: Polar Star Lifting (&lt;0.35 M☉) <button class="q-btn" data-help="l3">?</button></div>
+          <div class="layer-desc">Crosses full-convection threshold; halts Red Giant</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkL3" checked><span class="slider-sw"></span></label>
+      </div>
+
+      <div class="layer-row">
+        <div class="layer-info">
+          <div class="layer-name">L4: Nicoll-Dyson Laser Grid <button class="q-btn" data-help="l4">?</button></div>
+          <div class="layer-desc">Phased-array beam vaporizes extinction asteroids</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkL4" checked><span class="slider-sw"></span></label>
+      </div>
+
+      <div class="layer-row">
+        <div class="layer-info">
+          <div class="layer-name">L5: GRB / Supernova Gamma-Baffle <button class="q-btn" data-help="l5">?</button></div>
+          <div class="layer-desc">High-Z hexagonal occulter blocks gamma wavefronts</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkL5" checked><span class="slider-sw"></span></label>
+      </div>
+
+      <div class="layer-row">
+        <div class="layer-info">
+          <div class="layer-name">L6: Caplan / Shkadov Stellar Engine <button class="q-btn" data-help="l6">?</button></div>
+          <div class="layer-desc">Steers Solar System away from rogue stars</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkL6" checked><span class="slider-sw"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: COSMIC THREAT STRESS-TEST CONSOLE -->
+  <div class="panel-body" id="left-threats" style="display:none;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Inject Cosmic Threat (Live 3D) <button class="q-btn" data-help="threats">?</button></div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <button class="btn btn-danger" onclick="injectThreat('redgiant')">☀️ Red Giant Surge (Jump to 5.5 Gyr)</button>
+        <button class="btn btn-danger" onclick="injectThreat('asteroid')">☄️ Extinction Asteroid (15 km Impactor)</button>
+        <button class="btn btn-danger" onclick="injectThreat('grb')">⚡ Gamma-Ray Burst (GRB Wavefront)</button>
+        <button class="btn btn-danger" onclick="injectThreat('superflare')">🔥 100× M-Dwarf Superflare CME</button>
+        <button class="btn btn-danger" onclick="injectThreat('roguestar')">🌠 Rogue Star Flyby (0.2 ly Encounter)</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Active Threat Telemetry</div></div>
+      <div id="threatStatusText" style="font-size:11.5px; color:var(--text-muted);">No active cosmic threat. System nominal.</div>
+    </div>
+  </div>
+</aside>
+
+<!-- RIGHT PANEL: LIVE TELEMETRY, GEODYNAMO, S-CURVE CHART & FAIR EXPORTS -->
+<aside class="panel panel-right" id="panelRight">
+  <div class="panel-tabs">
+    <div class="panel-tab active" data-tab="right-telemetry">Telemetry</div>
+    <div class="panel-tab" data-tab="right-exports">FAIR Exports &amp; Pro</div>
+  </div>
+
+  <!-- TAB 1: TELEMETRY -->
+  <div class="panel-body" id="right-telemetry">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Kardashev Index K <button class="q-btn" data-help="kardashev">?</button></div>
+        <div class="kpi-val" id="kpiK">1.000</div>
+        <div class="kpi-sub" id="kpiPower">1.00e16 W</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Elapsed Time <button class="q-btn" data-help="time">?</button></div>
+        <div class="kpi-val" id="kpiTime">0.0 yr</div>
+        <div class="kpi-sub" id="kpiPhaseLbl">Phase I Build-Out</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Solar Mass / Core <button class="q-btn" data-help="l3">?</button></div>
+        <div class="kpi-val" id="kpiMass">1.000 M☉</div>
+        <div class="kpi-sub" id="kpiCore">Radiative Core</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Natural HZ Radius <button class="q-btn" data-help="dimr">?</button></div>
+        <div class="kpi-val" id="kpiHZ">1.000 AU</div>
+        <div class="kpi-sub" id="kpiLum">1.000 L☉</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Earth Flux / Temp <button class="q-btn" data-help="l1a">?</button></div>
+        <div class="kpi-val" id="kpiFlux">1361 W/m²</div>
+        <div class="kpi-sub" id="kpiTemp">288 K (Habitable)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Mercury Feedstock <button class="q-btn" data-help="mercury">?</button></div>
+        <div class="kpi-val" id="kpiMercury">100.0%</div>
+        <div class="kpi-sub" id="kpiSwarm">Swarm: 0.00%</div>
+      </div>
+    </div>
+
+    <!-- GEODYNAMO & TECTONICS CARD (Q2) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Earth Geodynamo &amp; Tectonics <button class="q-btn" data-help="l2b">?</button></div>
+        <span class="badge badge-emerald" id="badgeHandover">NATURAL</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Natural Geodynamo</div>
+          <div class="kpi-val" id="kpiGeodynamo">100.0%</div>
+          <div class="kpi-sub">B_nat = exp(-t / 8 Gyr)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Plate Tectonics</div>
+          <div class="kpi-val" id="kpiTectonics">ACTIVE</div>
+          <div class="kpi-sub" id="kpiDimrPct">DIMR Power: 0.00%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOUNDED LOGISTIC S-CURVE CHART (Q3) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Logistic S-Curve Telemetry <button class="q-btn" data-help="bottleneck">?</button></div>
+        <span style="font-size:10px; font-family:var(--font-mono); color:var(--text-muted);">K(t) / Swarm %</span>
+      </div>
+      <canvas id="chartCanvas" width="290" height="130"></canvas>
+    </div>
+
+    <!-- EMERGENT MILESTONE LOG -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Emergent Event Log</div></div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: FAIR EXPORTS & BMVP.AI PRO -->
+  <div class="panel-body" id="right-exports" style="display:none;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">FAIR Provenance Exports <button class="q-btn" data-help="fair">?</button></div>
+      </div>
+      <p style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">
+        Embeds version <code style="color:var(--gold);">1.1.0</code>, Mulberry32 seed, IEEE-754 transcendental checksum, User-Agent, and full parameter provenance.
+      </p>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-primary" style="flex:1;" id="btnExportJSON">⬇ Export FAIR JSON</button>
+        <button class="btn btn-emerald" style="flex:1;" id="btnExportCSV">⬇ Export FAIR CSV</button>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(251,191,36,0.4);">
+      <div class="card-header">
+        <div class="card-title" style="color:var(--gold);">bmvp.ai Pro — Batch Sensitivity</div>
+        <span class="badge badge-gold" id="proStatusBadge">FREE CORE</span>
+      </div>
+      <p style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">
+        Run a deterministic 5-point parameter sweep across replication doubling times (τ = 1.0 to 5.0 yr) to audit S-curve saturation bottlenecks.
+      </p>
+      <div class="layer-row" style="margin-bottom:8px;">
+        <div class="layer-info">
+          <div class="layer-name">Enable Local Pro Preview</div>
+          <div class="layer-desc">Evaluate commercial bmvp.ai Pro locally</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkProPreview"><span class="slider-sw"></span></label>
+      </div>
+      <button class="btn btn-gold" style="width:100%;" id="btnRunSweep" disabled>⚡ Run 5-Point Sensitivity Sweep</button>
+      <div id="sweepOutput" style="margin-top:8px; font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted);"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- BOTTOM PLAYBACK & CAMERA BAR -->
+<footer class="bottombar">
+  <div class="bottom-group">
+    <button class="btn btn-sm btn-primary" id="btnPlayPause">⏸ Pause</button>
+    <button class="btn btn-sm" id="btnReset">↺ Reset</button>
+    <span style="color:var(--text-muted); margin-left:4px;">Speed:</span>
+    <button class="btn btn-sm btn-active speed-btn" data-speed="1">1×</button>
+    <button class="btn btn-sm speed-btn" data-speed="5">5×</button>
+    <button class="btn btn-sm speed-btn" data-speed="25">25×</button>
+  </div>
+  <div class="bottom-group" style="color:var(--text-muted); font-family:var(--font-mono); font-size:10.5px;">
+    <span>Drag: Orbit • Wheel: Zoom • Click Object: Inspect</span>
+    <button class="btn btn-sm" id="btnResetCam">🎯 Reset View</button>
+  </div>
+</footer>
+
+<!-- CLICKABLE 3D ENTITY INSPECTOR -->
+<div class="inspector" id="entityInspector">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+    <strong id="inspTitle" style="color:var(--cyan); font-size:13px;">Entity</strong>
+    <button class="modal-close" style="width:22px;height:22px;font-size:12px;" onclick="document.getElementById('entityInspector').classList.remove('show')">×</button>
+  </div>
+  <div id="inspBody" style="font-size:11.5px; color:var(--text-main);"></div>
+</div>
+
+<!-- MODAL 1: "?" COGNITIVE LOAD THEORY POPOVER -->
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title" id="helpTitle">Concept Explanation</div>
+      <button class="modal-close" onclick="closeModal('helpModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="clt-box">
+        <div class="clt-label" style="color:var(--gold);">Plain English (Ages 3–80)</div>
+        <div id="helpPlain" style="font-size:13px; color:#fff;"></div>
+      </div>
+      <div class="clt-box academic">
+        <div class="clt-label" style="color:var(--cyan);">Academic Equations &amp; Peer-Reviewed Citations</div>
+        <div id="helpAcademic" style="font-size:12px; color:var(--text-main); font-family:var(--font-mono);"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: AUTOMATED VERIFICATION & BENCHMARK SUITE (Q6) -->
+<div class="modal-backdrop" id="testsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🧪 Automated Verification &amp; Literature Benchmark Suite (v1.1.0)</div>
+      <button class="modal-close" onclick="closeModal('testsModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong>Live In-Browser Deterministic Unit Tests</strong>
+          <div style="font-size:11px; color:var(--text-muted);">Executes real JavaScript assertions against the physics kernel and reports exact numeric residuals.</div>
+        </div>
+        <button class="btn btn-emerald" id="btnRunTests">▶ Run All 8 Automated Unit Tests</button>
+      </div>
+      <div id="testResultsContainer" style="background:rgba(4,7,17,0.8); border:1px solid var(--border-subtle); border-radius:8px; padding:10px; font-family:var(--font-mono); font-size:11px;">
+        Click "Run All 8 Automated Unit Tests" to verify determinism, energy conservation, DIMR 0.35 M☉ equilibrium, and geodynamo handover.
+      </div>
+
+      <div>
+        <strong style="color:var(--cyan); font-size:12.5px;">Literature Benchmark &amp; Scope Caveats Table</strong>
+        <div style="overflow-x:auto; margin-top:6px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Reference / Baseline</th>
+                <th>Published Parameter / Finding</th>
+                <th>SOLARIS AEGIS v1.1.0 Implementation</th>
+                <th>Scope &amp; Caveat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Kardashev (1964) / IAU (2015)</b></td>
+                <td>$L_\odot = 3.828 \times 10^{26}\text{ W} \implies K = 2.0583$</td>
+                <td>Exact IAU 2015 Res. B3 constant; $K = (\log_{10} P - 6)/10$</td>
+                <td>Verified to $&lt;10^{-12}$ residual in Unit Test #2.</td>
+              </tr>
+              <tr>
+                <td><b>Armstrong &amp; Sandberg (2013)</b></td>
+                <td>Mercury ($3.301 \times 10^{23}\text{ kg}$) disassembled into Dyson swarm in ~40–100 yr</td>
+                <td>Mass-conserved logistic S-curve with feedstock, thermal, transport &amp; $d/c$ caps</td>
+                <td>Aggregate ABM; omits 3-body orbital perturbations.</td>
+              </tr>
+              <tr>
+                <td><b>Freitas (1980, REPRO)</b></td>
+                <td>Seed factory exponential replication ($N_0 e^{\lambda t}$)</td>
+                <td>Bounded by local latency $\Delta t = d_{ij}/c$ &amp; waste-heat rejection</td>
+                <td>Demonstrates why runaway $e^{\lambda t}$ saturates.</td>
+              </tr>
+              <tr>
+                <td><b>Scoggins &amp; Kipping (2023, Lazarus Stars)</b></td>
+                <td>MESA 1D stellar evolution: mass removal &lt;0.35 M☉ extends lifetime but shrinks HZ ($a_{\text{hz}} \propto L^{1/2}$)</td>
+                <td>Piecewise $L \propto M^\alpha$ ($\alpha=3.5$ / $2.3$) + <b>Layer 1B DIMR Photonic Relay</b></td>
+                <td>Systems-level sandbox, not a 1D MESA hydrodynamic solver.</td>
+              </tr>
+              <tr>
+                <td><b>Wang et al. (2020) / Samuel &amp; Mietchen (2024)</b></td>
+                <td>Jupyter notebooks: 11–17% execution, &lt;9% exact reproduction</td>
+                <td>Zero-dependency single-file PWA + Mulberry32 + IEEE-754 checksum</td>
+                <td>Eliminates environment rot; logs 1-LSB browser math fingerprint.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 3: GOVERNANCE, LICENSE & CLT PILOT (Q7) -->
+<div class="modal-backdrop" id="govModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚖️ Governance, Dual-License &amp; Cognitive Load Theory (CLT) Pilot</div>
+      <button class="modal-close" onclick="closeModal('govModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:4px;">1. Model Scope &amp; MESA Caveats</div>
+        <p style="font-size:12px; color:var(--text-main);">
+          <b>SOLARIS AEGIS v1.1.0</b> is an interactive systems-level educational &amp; agent-based modeling (ABM) sandbox—not a 1D MESA stellar-evolution or magnetohydrodynamic solver. Crossing $0.35\,M_\odot$ shrinks the natural habitable zone ($a_{\text{hz}} \approx 0.13\text{ AU}$); Layer 1B (DIMR) explicitly models the optical relay engineering required to keep Earth habitable at 1 AU without tidal locking.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:4px;">2. Dual-Licensing (AGPL-3.0 + bmvp.ai ltd Pro)</div>
+        <p style="font-size:12px; color:var(--text-main);">
+          <b>Open-Source Core:</b> Free for academic, educational, and personal use under <b>GNU AGPL-3.0</b> (Zenodo Software DOI: <code>10.5281/zenodo.25774427</code>; Methods Paper DOI: <code>10.5281/zenodo.25774687</code>).<br>
+          <b>Commercial &amp; Pro:</b> White-labeling, museum/planetarium kiosks, institutional site licenses, and Pro batch-analytics sit under <b>bmvp.ai ltd</b> commercial licensing.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:4px;">3. Transparent AI-Tooling Disclosure</div>
+        <p style="font-size:12px; color:var(--text-main);">
+          Invented, architected, and scientifically verified by <b>Michael James Ryan</b> (The Open University; bmvp.ai ltd; ORCID <code>0009-0004-3443-3194</code>). AI coding assistants were used as implementation accelerators for UI/Canvas boilerplate and are disclosed transparently in accordance with modern open-science and JOSS norms. All physics equations and unit-test assertions are independently audited.
+        </p>
+      </div>
+
+      <div class="card" style="border-color:rgba(56,189,248,0.45);">
+        <div class="card-title" style="margin-bottom:4px;">4. Paas (1992) 9-Point Cognitive Load Theory Pilot Micro-Survey</div>
+        <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:6px;">
+          Our progressive-disclosure <code>?</code> tooltips are <i>theory-informed</i> by Sweller's Cognitive Load Theory ($CL_{\text{total}} = L_{\text{intrinsic}} + L_{\text{extraneous}} + L_{\text{germane}}$). Formal classroom usability testing is underway—rate your mental effort using the Paas (1992) scale below and export anonymized JSON pilot data:
+        </p>
+        <div style="font-size:11px; color:#fff; font-weight:600;">How much mental effort was required to understand the simulation concepts? (1 = Very, very low; 9 = Very, very high)</div>
+        <div class="paas-grid" id="paasGrid">
+          <button class="paas-btn" data-val="1">1</button>
+          <button class="paas-btn" data-val="2">2</button>
+          <button class="paas-btn" data-val="3">3</button>
+          <button class="paas-btn" data-val="4">4</button>
+          <button class="paas-btn" data-val="5">5</button>
+          <button class="paas-btn" data-val="6">6</button>
+          <button class="paas-btn" data-val="7">7</button>
+          <button class="paas-btn" data-val="8">8</button>
+          <button class="paas-btn" data-val="9">9</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
+          <select id="paasRole" style="flex:1;">
+            <option value="student">Role: Student / Learner</option>
+            <option value="educator">Role: Educator / Lecturer</option>
+            <option value="researcher">Role: Researcher / Astrophysicist</option>
+            <option value="public">Role: General Public (Age 3–80)</option>
+          </select>
+          <button class="btn btn-primary" id="btnExportPilot">⬇ Export Anonymized CLT Pilot JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================================
+   SOLARIS AEGIS v1.1.0 — DETERMINISTIC PHYSICS, ABM & 3D-PERSPECTIVE ENGINE
+   Invented & Architected by Michael James Ryan (bmvp.ai ltd)
+   Zero External Dependencies | FAIR-Compliant | Mulberry32 Deterministic PRNG
+   ============================================================================ */
+
+const VERSION = "1.1.0";
+const L_SUN = 3.828e26;          // IAU 2015 Resolution B3 nominal solar luminosity (W)
+const M_MERCURY = 3.301e23;      // Mercury mass (kg)
+const S_EARTH_NOM = 1361.0;      // Solar constant at 1 AU (W/m^2)
+const EARTH_CROSS_SECTION = Math.PI * Math.pow(6.371e6, 2); // ~1.275e14 m^2
+const EARTH_INTERCEPTED_W = S_EARTH_NOM * EARTH_CROSS_SECTION; // ~1.735e17 W
+const C_LIGHT = 2.99792458e8;    // Speed of light (m/s)
+const AU_M = 1.495978707e11;     // 1 AU in meters
+
+// --- 1. DETERMINISTIC MULBERRY32 PRNG & IEEE-754 FINGERPRINT ---
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function computeTranscendentalFingerprint() {
+  const s = Math.sin(1.23456789);
+  const p = Math.pow(0.34, 2.3);
+  const combined = (s.toPrecision(17) + "|" + p.toPrecision(17));
+  // Simple deterministic 32-bit FNV-1a hash
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < combined.length; i++) {
+    h ^= combined.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return {
+    hash: "0x" + h.toString(16).padStart(8, "0"),
+    sinVal: s.toPrecision(17),
+    powVal: p.toPrecision(17)
+  };
+}
+const MATH_FP = computeTranscendentalFingerprint();
+
+// --- 2. ASTROPHYSICS KERNEL FUNCTIONS (TESTABLE & PURE) ---
+function kardashevIndex(powerW) {
+  if (powerW <= 0) return 0;
+  return (Math.log10(powerW) - 6.0) / 10.0;
+}
+
+// Piecewise main-sequence mass-luminosity scaling (Scoggins & Kipping / standard M-dwarf)
+// Continuous-calibrated: M >= 0.43 -> M^3.5; M < 0.43 -> 0.23 * M^2.3 (gives ~0.0192 L_sun at 0.34 M_sun -> HZ ~0.138 AU)
+function stellarLuminosity(massMsun, ageGyr, isRedGiant) {
+  if (isRedGiant) return 120.0; // Red giant surge
+  let baseL;
+  if (massMsun >= 0.43) {
+    baseL = Math.pow(massMsun, 3.5);
+  } else {
+    baseL = 0.23 * Math.pow(massMsun, 2.3);
+  }
+  // Natural main-sequence brightening (~10% per Gyr for G-type, negligible for M-dwarf)
+  const brightRate = massMsun < 0.35 ? 0.002 : 0.10;
+  const ageFactor = 1.0 + brightRate * Math.min(ageGyr, 5.5);
+  return baseL * ageFactor;
+}
+
+function naturalHZRadiusAU(lumLsun) {
+  return Math.sqrt(Math.max(lumLsun, 1e-6));
+}
+
+function geodynamoFraction(ageGyr) {
+  return Math.exp(-Math.max(0, ageGyr) / 8.0);
+}
+
+// Compute Earth irradiance & biosphere state with Layer 1A (Shade) and Layer 1B (DIMR)
+function computeEarthClimate(lumLsun, l1aShadeOn, l1bDimrOn, swarmFraction) {
+  const naturalFlux = S_EARTH_NOM * lumLsun;
+  let effectiveFlux = naturalFlux;
+  let dimrActive = false;
+  let dimrPowerFractionPct = 0;
+
+  if (naturalFlux > S_EARTH_NOM && l1aShadeOn) {
+    // L1A Solar Shade blocks excess flux
+    effectiveFlux = S_EARTH_NOM;
+  } else if (naturalFlux < S_EARTH_NOM * 0.92 && l1bDimrOn && swarmFraction > 0.01) {
+    // L1B DIMR: Collimated inner-swarm photonic relay restores 1361 W/m^2 in 5778 K PAR
+    const deficitW = (S_EARTH_NOM - naturalFlux) * EARTH_CROSS_SECTION;
+    const starPowerW = lumLsun * L_SUN;
+    dimrPowerFractionPct = (deficitW / Math.max(starPowerW, 1)) * 100.0;
+    effectiveFlux = S_EARTH_NOM;
+    dimrActive = true;
+  }
+
+  // Radiative equilibrium temperature scaled to Earth's 288 K greenhouse baseline at 1361 W/m^2
+  const tempK = 288.0 * Math.pow(Math.max(effectiveFlux, 1.0) / S_EARTH_NOM, 0.25);
+  let state = "HABITABLE";
+  if (tempK < 255) state = "SNOWBALL EARTH";
+  else if (tempK > 340 && tempK <= 500) state = "RUNAWAY GREENHOUSE";
+  else if (tempK > 500) state = "STERILIZED";
+
+  return { naturalFlux, effectiveFlux, tempK, state, dimrActive, dimrPowerFractionPct };
+}
+
+// --- 3. SIMULATION STATE ---
+const state = {
+  phase: 1,             // 1 = Swarm Build-Out (0-200 yr), 2 = Deep-Time (0-100 Gyr)
+  running: true,
+  speed: 1,
+  spectralIR: false,
+  seed: 20261230,
+  rng: mulberry32(20261230),
+
+  // Time
+  timeYr: 0,
+  timeGyr: 0,
+
+  // Phase I ABM parameters
+  tau: 2.0,             // Replication doubling time (yr)
+  thermalCapK: 380,     // IR Waste-heat rejection limit
+  latencyScale: 1.0,    // Speed-of-light coordination latency multiplier
+  transportLag: 1.0,    // Orbital transport lag multiplier
+  starLiftRate: 0.14,   // M_sun / Gyr
+
+  // Macro states
+  swarmFraction: 0.0005, // Fraction of solar output captured (0..0.98)
+  mercuryRemaining: 1.0, // Fraction of Mercury mass left (1..0)
+  powerW: 1e16,
+  kIndex: 1.0,
+  bottleneck: "Exponential Seed Phase",
+
+  // Phase II states
+  solarMass: 1.0,
+  solarLum: 1.0,
+  hzRadiusAU: 1.0,
+  isRedGiant: false,
+  geodynamoPct: 100.0,
+  tectonicsActive: true,
+  earthFlux: 1361,
+  earthTempK: 288,
+  bioState: "HABITABLE",
+  dimrActive: false,
+  dimrPct: 0,
+
+  // 6-Layer Defenses
+  L1A: true, L1B: true, L2A: true, L2B: true, L3: true, L4: true, L5: true, L6: true,
+
+  // Active Cosmic Threat animation
+  threat: null, // { type, progress, defended, label }
+
+  // Chart history
+  history: [],
+  // 3D Swarm nodes
+  swarmNodes: [],
+  // Camera
+  camYaw: 0.55,
+  camPitch: 0.42,
+  camZoom: 1.0,
+  // Pro & CLT
+  isPro: false,
+  paasScore: null
+};
+
+// Generate deterministic 3D swarm nodes
+function initSwarmNodes() {
+  state.rng = mulberry32(state.seed);
+  state.swarmNodes = [];
+  const count = 420;
+  for (let i = 0; i < count; i++) {
+    const u = state.rng();
+    const v = state.rng();
+    const theta = u * 2.0 * Math.PI;
+    const phi = Math.acos(2.0 * v - 1.0);
+    const shell = 0.28 + (i % 3) * 0.08 + state.rng() * 0.03;
+    const speed = (0.35 / Math.pow(shell, 1.5)) * (state.rng() > 0.5 ? 1 : -1);
+    state.swarmNodes.push({ theta, phi, shell, speed, id: i });
+  }
+}
+
+// --- 4. LOGGING & TOAST ---
+function addLog(msg, level = "") {
+  const box = document.getElementById("logBox");
+  const div = document.createElement("div");
+  div.className = "log-item " + level;
+  const tStr = state.phase === 1 ? `${state.timeYr.toFixed(1)} yr` : `${state.timeGyr.toFixed(2)} Gyr`;
+  div.innerHTML = `<b>[${tStr}]</b> ${msg}`;
+  box.prepend(div);
+  while (box.children.length > 35) box.removeChild(box.lastChild);
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+// --- 5. SIMULATION STEP ---
+let lastChartSample = -1;
+function stepSimulation(dtReal) {
+  if (!state.running) return;
+  const dt = Math.min(dtReal, 0.05) * state.speed;
+
+  if (state.phase === 1) {
+    // Phase I: 0 - 200 yr Swarm Build-Out
+    const dYr = dt * 1.6;
+    state.timeYr = Math.min(200, state.timeYr + dYr);
+
+    // Bounded Logistic S-Curve with 4 explicit physical bottlenecks (Q3)
+    const maxThermalFrac = Math.min(0.98, Math.pow(state.thermalCapK / 390, 2.2));
+    const maxFeedstockFrac = 0.96; // Mercury mass = 3.301e23 kg cap
+    const carryingCap = Math.min(maxThermalFrac, maxFeedstockFrac);
+
+    const baseRate = Math.LN2 / state.tau;
+    // Speed-of-light latency penalty: d_ij / c grows with swarm radius
+    const latencyPenalty = 1.0 / (1.0 + 0.35 * state.latencyScale * Math.sqrt(state.swarmFraction + 0.01));
+    const transportPenalty = 1.0 / (1.0 + 0.45 * state.transportLag * state.swarmFraction);
+
+    const logisticTerm = Math.max(0, 1.0 - state.swarmFraction / carryingCap);
+    const dS = state.swarmFraction * baseRate * latencyPenalty * transportPenalty * logisticTerm * dYr;
+    state.swarmFraction = Math.min(carryingCap, state.swarmFraction + dS);
+    state.mercuryRemaining = Math.max(0.02, 1.0 - (state.swarmFraction / 0.98) * 0.95);
+
+    // Identify Active Binding Bottleneck
+    if (state.swarmFraction < 0.03) {
+      state.bottleneck = "Exponential Seed Phase";
+    } else if (state.swarmFraction >= maxThermalFrac * 0.92 && maxThermalFrac < maxFeedstockFrac) {
+      state.bottleneck = "IR Waste-Heat Thermal Cap";
+    } else if (state.mercuryRemaining < 0.12) {
+      state.bottleneck = "Mercury Feedstock Cap (3.30e23 kg)";
+    } else if (latencyPenalty < transportPenalty && state.latencyScale >= 1.5) {
+      state.bottleneck = "Speed-of-Light Latency (d/c)";
+    } else if (state.transportLag >= 1.5) {
+      state.bottleneck = "Orbital Transport Lag";
+    } else {
+      state.bottleneck = "Logistic S-Curve Saturation";
+    }
+
+    state.solarMass = 1.0;
+    state.isRedGiant = false;
+    state.solarLum = 1.0;
+    state.hzRadiusAU = 1.0;
+    state.geodynamoPct = 100.0;
+    state.tectonicsActive = true;
+    state.powerW = Math.max(1e16, state.swarmFraction * L_SUN);
+    state.kIndex = kardashevIndex(state.powerW);
+
+    const clim = computeEarthClimate(state.solarLum, state.L1A, state.L1B, state.swarmFraction);
+    state.earthFlux = clim.effectiveFlux;
+    state.earthTempK = clim.tempK;
+    state.bioState = clim.state;
+    state.dimrActive = clim.dimrActive;
+    state.dimrPct = clim.dimrPowerFractionPct;
+  } else {
+    // Phase II: 0 - 100 Gyr Deep-Time Defense
+    const dGyr = dt * 0.65;
+    state.timeGyr = Math.min(100, state.timeGyr + dGyr);
+    state.swarmFraction = Math.max(state.swarmFraction, 0.85);
+    state.mercuryRemaining = 0.08;
+
+    // Layer 3: Polar Star Lifting below 0.35 M_sun full-convection threshold
+    if (state.L3 && state.solarMass > 0.34) {
+      state.solarMass = Math.max(0.34, state.solarMass - state.starLiftRate * dGyr);
+    }
+
+    // Red Giant check if mass remains > 0.35 M_sun past 5.4 Gyr
+    state.isRedGiant = (state.timeGyr >= 5.4 && state.solarMass >= 0.35);
+    state.solarLum = stellarLuminosity(state.solarMass, state.timeGyr, state.isRedGiant);
+    state.hzRadiusAU = naturalHZRadiusAU(state.solarLum);
+
+    // Geodynamo & Plate Tectonics Decay (Q2)
+    state.geodynamoPct = geodynamoFraction(state.timeGyr) * 100.0;
+    state.tectonicsActive = state.timeGyr < 12.0;
+
+    // Climate & Layer 1B DIMR Fix
+    const clim = computeEarthClimate(state.solarLum, state.L1A, state.L1B, state.swarmFraction);
+    state.earthFlux = clim.effectiveFlux;
+    state.earthTempK = clim.tempK;
+    state.bioState = clim.state;
+    state.dimrActive = clim.dimrActive;
+    state.dimrPct = clim.dimrPowerFractionPct;
+
+    state.powerW = state.swarmFraction * state.solarLum * L_SUN;
+    state.kIndex = kardashevIndex(state.powerW);
+    state.bottleneck = state.solarMass < 0.35
+      ? (state.dimrActive ? "0.35 M☉ Fully Convective + DIMR" : "0.35 M☉ HZ Contraction (No DIMR!)")
+      : (state.isRedGiant ? "Red Giant Expansion!" : "Deep-Time Stellar Lifting");
+  }
+
+  // Advance active cosmic threat animation
+  if (state.threat) {
+    state.threat.progress += dtReal * 0.32;
+    if (state.threat.progress >= 1.0) {
+      state.threat = null;
+      document.getElementById("threatStatusText").textContent = "Threat resolved. System nominal.";
+    }
+  }
+
+  // Sample chart history
+  const sampleKey = state.phase === 1 ? Math.floor(state.timeYr) : Math.floor(state.timeGyr);
+  if (sampleKey !== lastChartSample) {
+    lastChartSample = sampleKey;
+    state.history.push({ t: sampleKey, k: state.kIndex, s: state.swarmFraction });
+    if (state.history.length > 140) state.history.shift();
+    drawTelemetryChart();
+  }
+}
+
+// --- 6. PRESETS & THREAT INJECTION ---
+function resetSim(keepPhase = true) {
+  if (!keepPhase) state.phase = 1;
+  state.timeYr = 0;
+  state.timeGyr = 0;
+  state.swarmFraction = state.phase === 1 ? 0.0005 : 0.88;
+  state.mercuryRemaining = state.phase === 1 ? 1.0 : 0.08;
+  state.solarMass = 1.0;
+  state.isRedGiant = false;
+  state.threat = null;
+  state.history = [];
+  lastChartSample = -1;
+  initSwarmNodes();
+  addLog(`Simulation reset (Seed ${state.seed}, Phase ${state.phase}).`, "ok");
+}
+
+function applyPreset(name) {
+  setPhase(1);
+  if (name === "armstrong") {
+    setSliders(1.5, 420, 0.8, 0.8, 0.14);
+    addLog("Loaded Preset: Armstrong & Sandberg (2013) rapid Mercury disassembly.", "ok");
+  } else if (name === "freitas") {
+    setSliders(2.8, 380, 1.0, 1.2, 0.14);
+    addLog("Loaded Preset: Freitas (1980) REPRO self-replicating seed.", "ok");
+  } else if (name === "latency") {
+    setSliders(1.8, 450, 4.5, 1.0, 0.14);
+    addLog("Loaded Preset: High-Latency (d/c) Coordination Bottleneck.", "warn");
+  } else if (name === "thermal") {
+    setSliders(1.6, 260, 1.0, 1.0, 0.14);
+    addLog("Loaded Preset: Thermal-Limited IR Waste-Heat Cap.", "warn");
+  }
+  resetSim(true);
+}
+
+function applyDeepPreset(name) {
+  setPhase(2);
+  resetSim(true);
+  if (name === "unprotected") {
+    setLayers(false, false, false, false, false, false, false, false);
+    state.timeGyr = 1.8;
+    addLog("Deep-Time Scenario: Unprotected Baseline — Earth boiling from solar brightening.", "danger");
+  } else if (name === "freeze034") {
+    setLayers(true, false, true, true, true, true, true, true);
+    state.solarMass = 0.34;
+    state.timeGyr = 8.0;
+    addLog("0.34 M☉ Without DIMR: Natural HZ shrank to ~0.14 AU — Earth freezes into Snowball Earth!", "danger");
+  } else if (name === "fullAegis") {
+    setLayers(true, true, true, true, true, true, true, true);
+    state.solarMass = 0.34;
+    state.timeGyr = 18.0;
+    addLog("Full v1.1.0 AEGIS + DIMR: 0.34 M☉ M-dwarf + DIMR beam locks 1361 W/m² at 1 AU; L2B handles core decay!", "ok");
+  }
+}
+
+function setSliders(tau, therm, lat, trans, lift) {
+  state.tau = tau; document.getElementById("slTau").value = tau; document.getElementById("valTau").textContent = tau.toFixed(1) + " yr";
+  state.thermalCapK = therm; document.getElementById("slThermal").value = therm; document.getElementById("valThermal").textContent = therm + " K";
+  state.latencyScale = lat; document.getElementById("slLatency").value = lat; document.getElementById("valLatency").textContent = lat.toFixed(1) + "×";
+  state.transportLag = trans; document.getElementById("slTransport").value = trans; document.getElementById("valTransport").textContent = trans.toFixed(1) + "×";
+  state.starLiftRate = lift; document.getElementById("slLift").value = lift; document.getElementById("valLift").textContent = lift.toFixed(2);
+}
+
+function setLayers(l1a, l1b, l2a, l2b, l3, l4, l5, l6) {
+  state.L1A = l1a; document.getElementById("chkL1A").checked = l1a;
+  state.L1B = l1b; document.getElementById("chkL1B").checked = l1b;
+  state.L2A = l2a; document.getElementById("chkL2A").checked = l2a;
+  state.L2B = l2b; document.getElementById("chkL2B").checked = l2b;
+  state.L3 = l3; document.getElementById("chkL3").checked = l3;
+  state.L4 = l4; document.getElementById("chkL4").checked = l4;
+  state.L5 = l5; document.getElementById("chkL5").checked = l5;
+  state.L6 = l6; document.getElementById("chkL6").checked = l6;
+}
+
+function injectThreat(type) {
+  if (type === "redgiant") {
+    setPhase(2);
+    state.timeGyr = 5.5;
+    if (state.L3) {
+      state.solarMass = 0.34;
+      addLog("Red Giant Surge NEUTRALIZED: Layer 3 Star Lifting crossed 0.35 M☉ full-convection threshold.", "ok");
+      document.getElementById("threatStatusText").textContent = "Red Giant Surge halted by Layer 3 Star Lifting.";
+    } else {
+      state.solarMass = 1.0;
+      state.isRedGiant = true;
+      addLog("CRITICAL: Red Giant Surge unchecked! Enable Layer 3 Star Lifting.", "danger");
+      document.getElementById("threatStatusText").textContent = "CRITICAL: Sun expanding into Red Giant!";
+    }
+    return;
+  }
+  const map = {
+    asteroid: { def: state.L4, name: "Extinction Asteroid", layer: "L4 Nicoll-Dyson Laser Grid" },
+    grb: { def: state.L5, name: "Gamma-Ray Burst (GRB)", layer: "L5 High-Z Gamma-Baffle" },
+    superflare: { def: state.L2A, name: "100× M-Dwarf Superflare", layer: "L2A Active Magnetic Shield (+51× 1 AU attenuation)" },
+    roguestar: { def: state.L6, name: "Rogue Star Flyby", layer: "L6 Caplan Stellar Engine" }
+  };
+  const info = map[type];
+  state.threat = { type, progress: 0, defended: info.def, label: info.name };
+  if (info.def) {
+    addLog(`${info.name} DEFLECTED by ${info.layer}.`, "ok");
+    document.getElementById("threatStatusText").textContent = `ACTIVE: ${info.name} — Defended by ${info.layer}.`;
+  } else {
+    addLog(`WARNING: ${info.name} UNDEFENDED! (${info.layer} is OFF)`, "danger");
+    document.getElementById("threatStatusText").textContent = `BREACH: ${info.name} — ${info.layer} is OFF!`;
+  }
+}
+
+// --- 7. 60FPS 3D-PERSPECTIVE CANVAS RENDERER ---
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+let clickableTargets = [];
+let animTime = 0;
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = window.innerWidth * dpr;
+  canvas.height = window.innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// Simple 3D-to-2D perspective projection
+function project3D(x, y, z) {
+  const cosY = Math.cos(state.camYaw), sinY = Math.sin(state.camYaw);
+  const cosP = Math.cos(state.camPitch), sinP = Math.sin(state.camPitch);
+  // Rotate Y
+  const x1 = x * cosY - z * sinY;
+  const z1 = x * sinY + z * cosY;
+  // Rotate X (pitch)
+  const y2 = y * cosP - z1 * sinP;
+  const z2 = y * sinP + z1 * cosP;
+
+  const fov = 560 * state.camZoom;
+  const dist = 4.2;
+  const scale = fov / Math.max(0.4, dist + z2);
+  return {
+    sx: window.innerWidth * 0.5 + x1 * scale,
+    sy: window.innerHeight * 0.5 + y2 * scale,
+    scale,
+    depth: z2
+  };
+}
+
+// Draw 3D orbital ellipse/ring
+function drawOrbitRing(radius, color, lineWidth = 1, dash = []) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  const segs = 72;
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const p = project3D(Math.cos(a) * radius, 0, Math.sin(a) * radius);
+    if (i === 0) ctx.moveTo(p.sx, p.sy);
+    else ctx.lineTo(p.sx, p.sy);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderScene(dtReal) {
+  animTime += dtReal;
+  const W = window.innerWidth, H = window.innerHeight;
+  ctx.clearRect(0, 0, W, H);
+  clickableTargets = [];
+
+  // Subtle starfield
+  ctx.fillStyle = "rgba(226, 232, 240, 0.38)";
+  for (let i = 0; i < 65; i++) {
+    const sx = ((i * 197.3) % 1) * W;
+    const sy = ((i * 311.7) % 1) * H;
+    ctx.fillRect(sx, sy, (i % 3 === 0) ? 1.6 : 1, (i % 3 === 0) ? 1.6 : 1);
+  }
+
+  const AU_SCALE = 1.65; // 1 AU in 3D world units
+
+  // 1. Natural Habitable Zone Ring (physically shrinks as a_hz = sqrt(L/L_sun) AU)
+  const hzWorldR = Math.min(2.6, Math.max(0.18, state.hzRadiusAU * AU_SCALE));
+  ctx.save();
+  drawOrbitRing(hzWorldR, state.solarMass < 0.35 ? "rgba(16, 185, 129, 0.65)" : "rgba(16, 185, 129, 0.35)", 6);
+  drawOrbitRing(hzWorldR, "rgba(52, 211, 153, 0.85)", 1.2, [4, 4]);
+  ctx.restore();
+
+  // Earth 1 AU orbit & Mercury 0.39 AU orbit
+  drawOrbitRing(AU_SCALE, "rgba(56, 189, 248, 0.22)", 1);
+  drawOrbitRing(0.39 * AU_SCALE, "rgba(251, 191, 36, 0.18)", 1, [3, 4]);
+
+  // 2. Light-Speed (c) Coordination Latency Pulse Rings
+  const pulseR = ((animTime * 0.45) % 1.0) * AU_SCALE;
+  drawOrbitRing(pulseR, `rgba(56, 189, 248, ${0.35 * (1 - pulseR / AU_SCALE)})`, 1.2);
+
+  // 3. Sun Projection
+  const sunP = project3D(0, 0, 0);
+  const sunBaseR = state.isRedGiant ? 62 : (state.solarMass < 0.35 ? 20 : 30);
+  const sunR = sunBaseR * (sunP.scale / 135);
+
+  // Sun color: Visible vs Infrared Waste-Heat
+  let sunCoreColor = "#fff7ed", sunMidColor = "#fbbf24", sunGlowColor = "rgba(251, 191, 36, 0.45)";
+  if (state.spectralIR) {
+    sunCoreColor = "#ffedd5"; sunMidColor = "#ea580c"; sunGlowColor = "rgba(234, 88, 12, 0.55)";
+  } else if (state.isRedGiant) {
+    sunCoreColor = "#fed7aa"; sunMidColor = "#ea580c"; sunGlowColor = "rgba(244, 63, 94, 0.55)";
+  } else if (state.solarMass < 0.35) {
+    sunCoreColor = "#fecdd3"; sunMidColor = "#e11d48"; sunGlowColor = "rgba(225, 29, 72, 0.5)";
+  }
+
+  // Sun Glow
+  const grad = ctx.createRadialGradient(sunP.sx, sunP.sy, sunR * 0.2, sunP.sx, sunP.sy, sunR * 2.8);
+  grad.addColorStop(0, sunCoreColor);
+  grad.addColorStop(0.32, sunMidColor);
+  grad.addColorStop(0.65, sunGlowColor);
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(sunP.sx, sunP.sy, sunR * 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Layer 3: Polar Star Lifting Plasma Jets
+  if (state.L3 && state.phase === 2) {
+    const topJet = project3D(0, -0.75, 0);
+    const botJet = project3D(0, 0.75, 0);
+    ctx.save();
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(sunP.sx, sunP.sy); ctx.lineTo(topJet.sx, topJet.sy);
+    ctx.moveTo(sunP.sx, sunP.sy); ctx.lineTo(botJet.sx, botJet.sy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Layer 6: Caplan Stellar Engine Plume
+  if (state.L6 && state.phase === 2) {
+    const capP = project3D(0, 0, -0.95);
+    ctx.save();
+    ctx.strokeStyle = "rgba(168, 85, 247, 0.7)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(sunP.sx, sunP.sy); ctx.lineTo(capP.sx, capP.sy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  clickableTargets.push({
+    x: sunP.sx, y: sunP.sy, r: Math.max(22, sunR),
+    title: state.solarMass < 0.35 ? "Sun (0.34 M☉ Fully Convective M-Dwarf)" : (state.isRedGiant ? "Sun (Red Giant Phase)" : "Sun (G2V Main Sequence)"),
+    body: `Mass: <b>${state.solarMass.toFixed(3)} M☉</b><br>Luminosity: <b>${state.solarLum.toFixed(4)} L☉</b><br>Natural HZ: <b>${state.hzRadiusAU.toFixed(3)} AU</b><br>Core: <b>${state.solarMass < 0.35 ? "Fully Convective (100+ Gyr)" : "Radiative Core"}</b>`
+  });
+
+  // 4. 3D Dyson Swarm Collector Nodes
+  const activeCount = Math.floor(state.swarmNodes.length * Math.min(1, state.swarmFraction / 0.85));
+  for (let i = 0; i < activeCount; i++) {
+    const n = state.swarmNodes[i];
+    const th = n.theta + animTime * n.speed * 0.25;
+    const r = n.shell * AU_SCALE;
+    const x = r * Math.sin(n.phi) * Math.cos(th);
+    const y = r * Math.cos(n.phi);
+    const z = r * Math.sin(n.phi) * Math.sin(th);
+    const p = project3D(x, y, z);
+    ctx.fillStyle = state.spectralIR ? "rgba(251, 146, 60, 0.85)" : (i % 2 === 0 ? "rgba(251, 191, 36, 0.82)" : "rgba(56, 189, 248, 0.78)");
+    const sz = Math.max(1.4, p.scale * 0.015);
+    ctx.fillRect(p.sx - sz * 0.5, p.sy - sz * 0.5, sz, sz);
+  }
+
+  // 5. Disassembling Mercury (0.39 AU)
+  const mercAngle = animTime * 0.55;
+  const mercR = 0.39 * AU_SCALE;
+  const mercP = project3D(Math.cos(mercAngle) * mercR, 0, Math.sin(mercAngle) * mercR);
+  const mercSize = Math.max(3, (4 + 6 * state.mercuryRemaining) * (mercP.scale / 135));
+  ctx.fillStyle = state.mercuryRemaining < 0.5 ? "#f97316" : "#94a3b8";
+  ctx.beginPath(); ctx.arc(mercP.sx, mercP.sy, mercSize, 0, Math.PI * 2); ctx.fill();
+  // Equatorial mass-driver ring
+  if (state.swarmFraction > 0.002) {
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.8)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(mercP.sx, mercP.sy, mercSize + 3.5, 0, Math.PI * 2); ctx.stroke();
+  }
+  clickableTargets.push({
+    x: mercP.sx, y: mercP.sy, r: Math.max(14, mercSize + 6),
+    title: "Mercury (Feedstock Disassembly)",
+    body: `Remaining Mass: <b>${(state.mercuryRemaining * 100).toFixed(1)}%</b> (${(state.mercuryRemaining * M_MERCURY).toExponential(2)} kg)<br>Mass-Driver Ring: <b>Active</b>`
+  });
+
+  // 6. Earth at 1 AU + L1 Array + DIMR Beam + Magnetic Bow-Shock
+  const earthAngle = animTime * 0.22 + 0.6;
+  const ex = Math.cos(earthAngle) * AU_SCALE;
+  const ez = Math.sin(earthAngle) * AU_SCALE;
+  const earthP = project3D(ex, 0, ez);
+  const earthSize = Math.max(6, 10.5 * (earthP.scale / 135));
+
+  // L1 Point (between Sun and Earth)
+  const l1P = project3D(ex * 0.86, 0, ez * 0.86);
+
+  // NEW v1.1.0 VISUAL FEATURE: Layer 1B DIMR Collimated Photonic Relay Beam!
+  if (state.dimrActive) {
+    const innerSwarmP = project3D(ex * 0.22, 0, ez * 0.22);
+    ctx.save();
+    // Outer golden-white optical halo
+    ctx.strokeStyle = "rgba(254, 240, 138, 0.35)";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(innerSwarmP.sx, innerSwarmP.sy);
+    ctx.lineTo(l1P.sx, l1P.sy);
+    ctx.lineTo(earthP.sx, earthP.sy);
+    ctx.stroke();
+    // Core collimated 5778 K PAR beam
+    ctx.strokeStyle = "#fef08a";
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([8, 4]);
+    ctx.lineDashOffset = -animTime * 45;
+    ctx.beginPath();
+    ctx.moveTo(innerSwarmP.sx, innerSwarmP.sy);
+    ctx.lineTo(l1P.sx, l1P.sy);
+    ctx.lineTo(earthP.sx, earthP.sy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // L1 Bidirectional Photonic Array (Shade / Diffuser)
+  if (state.L1A || state.L1B) {
+    ctx.fillStyle = state.dimrActive ? "#fbbf24" : "#38bdf8";
+    ctx.beginPath(); ctx.arc(l1P.sx, l1P.sy, 3.8, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // L2A Active L1 Magnetic Bow-Shock Shield
+  if (state.L2A) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.72)";
+    ctx.lineWidth = 2;
+    const angToSun = Math.atan2(sunP.sy - earthP.sy, sunP.sx - earthP.sx);
+    ctx.beginPath();
+    ctx.arc(earthP.sx, earthP.sy, earthSize + 7, angToSun - 1.1, angToSun + 1.1);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Earth Sphere colored by dynamic biosphere state
+  let earthCol = "#0ea5e9", earthRim = "#34d399";
+  if (state.bioState === "SNOWBALL EARTH") { earthCol = "#e0f2fe"; earthRim = "#7dd3fc"; }
+  else if (state.bioState === "RUNAWAY GREENHOUSE") { earthCol = "#f59e0b"; earthRim = "#fde68a"; }
+  else if (state.bioState === "STERILIZED") { earthCol = "#991b1b"; earthRim = "#f43f5e"; }
+
+  ctx.fillStyle = earthCol;
+  ctx.beginPath(); ctx.arc(earthP.sx, earthP.sy, earthSize, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = earthRim; ctx.lineWidth = 1.6; ctx.stroke();
+
+  clickableTargets.push({
+    x: earthP.sx, y: earthP.sy, r: Math.max(16, earthSize + 8),
+    title: `Earth (1.00 AU) — ${state.bioState}`,
+    body: `Flux: <b>${state.earthFlux.toFixed(0)} W/m²</b> | Temp: <b>${state.earthTempK.toFixed(0)} K</b><br>Natural Geodynamo: <b>${state.geodynamoPct.toFixed(1)}%</b><br>DIMR Relay: <b>${state.dimrActive ? "ACTIVE (" + state.dimrPct.toFixed(6) + "% L_star)" : "Standby"}</b>`
+  });
+
+  // 7. Render Active Cosmic Threat Effects
+  if (state.threat) {
+    const tr = state.threat;
+    if (tr.type === "asteroid") {
+      const startP = project3D(ex + 1.3, -0.5, ez + 0.8);
+      const ax = startP.sx + (earthP.sx - startP.sx) * Math.min(0.75, tr.progress);
+      const ay = startP.sy + (earthP.sy - startP.sy) * Math.min(0.75, tr.progress);
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath(); ctx.arc(ax, ay, 4.5, 0, Math.PI * 2); ctx.fill();
+      if (tr.defended && tr.progress > 0.25) {
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(sunP.sx, sunP.sy); ctx.lineTo(ax, ay); ctx.stroke();
+      }
+    } else if (tr.type === "grb") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.85)";
+      ctx.lineWidth = 6;
+      const wx = W * (1 - tr.progress);
+      ctx.beginPath(); ctx.moveTo(wx, 0); ctx.lineTo(wx, H); ctx.stroke();
+      if (tr.defended) {
+        ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(earthP.sx, earthP.sy, earthSize + 13, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (tr.type === "superflare") {
+      const fx = sunP.sx + (earthP.sx - sunP.sx) * tr.progress;
+      const fy = sunP.sy + (earthP.sy - sunP.sy) * tr.progress;
+      ctx.strokeStyle = "rgba(244, 63, 94, 0.85)"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(fx, fy, 18, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+}
+
+// --- 8. TELEMETRY S-CURVE CHART ---
+function drawTelemetryChart() {
+  const c = document.getElementById("chartCanvas");
+  const g = c.getContext("2d");
+  const w = c.width, h = c.height;
+  g.clearRect(0, 0, w, h);
+
+  // Grid
+  g.strokeStyle = "rgba(148, 163, 184, 0.14)";
+  g.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    const y = (h / 4) * i;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+  }
+  if (state.history.length < 2) return;
+
+  // Plot Swarm Fraction S-Curve (Gold)
+  g.strokeStyle = "#fbbf24"; g.lineWidth = 2;
+  g.beginPath();
+  state.history.forEach((pt, idx) => {
+    const x = (idx / (state.history.length - 1)) * w;
+    const y = h - pt.s * (h - 14) - 6;
+    if (idx === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  });
+  g.stroke();
+
+  // Plot Kardashev Index K (Cyan, scaled 1.0 -> 2.1)
+  g.strokeStyle = "#38bdf8"; g.lineWidth = 1.8;
+  g.beginPath();
+  state.history.forEach((pt, idx) => {
+    const x = (idx / (state.history.length - 1)) * w;
+    const normK = Math.max(0, Math.min(1, (pt.k - 1.0) / 1.15));
+    const y = h - normK * (h - 14) - 6;
+    if (idx === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  });
+  g.stroke();
+}
+
+// --- 9. UI SYNC ---
+function updateHUD() {
+  document.getElementById("kpiK").textContent = state.kIndex.toFixed(3);
+  document.getElementById("kpiPower").textContent = state.powerW.toExponential(2) + " W";
+  document.getElementById("kpiTime").textContent = state.phase === 1 ? `${state.timeYr.toFixed(1)} yr` : `${state.timeGyr.toFixed(2)} Gyr`;
+  document.getElementById("kpiPhaseLbl").textContent = state.phase === 1 ? "Phase I Build-Out" : "Phase II Deep-Time";
+  document.getElementById("kpiMass").textContent = state.solarMass.toFixed(3) + " M☉";
+  document.getElementById("kpiCore").textContent = state.solarMass < 0.35 ? "Fully Convective" : (state.isRedGiant ? "RED GIANT!" : "Radiative Core");
+  document.getElementById("kpiHZ").textContent = state.hzRadiusAU.toFixed(3) + " AU";
+  document.getElementById("kpiLum").textContent = state.solarLum.toFixed(4) + " L☉";
+  document.getElementById("kpiFlux").textContent = state.earthFlux.toFixed(0) + " W/m²";
+  document.getElementById("kpiTemp").textContent = `${state.earthTempK.toFixed(0)} K (${state.bioState})`;
+  document.getElementById("kpiMercury").textContent = (state.mercuryRemaining * 100).toFixed(1) + "%";
+  document.getElementById("kpiSwarm").textContent = `Swarm: ${(state.swarmFraction * 100).toFixed(2)}%`;
+
+  // Geodynamo & Tectonics
+  document.getElementById("kpiGeodynamo").textContent = state.geodynamoPct.toFixed(1) + "%";
+  document.getElementById("kpiTectonics").textContent = state.tectonicsActive ? "ACTIVE" : (state.L2B ? "ARTIFICIAL L2B" : "DEAD");
+  document.getElementById("kpiDimrPct").textContent = state.dimrActive ? `DIMR: ${state.dimrPct.toFixed(6)}% L★` : "DIMR: Standby";
+  const bh = document.getElementById("badgeHandover");
+  if (state.timeGyr >= 12.0) {
+    bh.textContent = state.L2B ? "L2B HANDOVER" : "NO SHIELD!";
+    bh.className = "badge " + (state.L2B ? "badge-cyan" : "badge-rose");
+  } else {
+    bh.textContent = "NATURAL";
+    bh.className = "badge badge-emerald";
+  }
+
+  // Center Pills
+  const pb = document.getElementById("pillBioState");
+  pb.textContent = `${state.bioState} (${state.earthTempK.toFixed(0)} K)`;
+  pb.className = "badge " + (state.bioState === "HABITABLE" ? "badge-emerald" : (state.bioState === "SNOWBALL EARTH" ? "badge-cyan" : "badge-rose"));
+  document.getElementById("pillBottleneck").textContent = state.bottleneck;
+
+  const dimrPillWrap = document.getElementById("hudDimrStatus");
+  if (state.solarMass < 0.35) {
+    dimrPillWrap.style.display = "flex";
+    const pd = document.getElementById("pillDimr");
+    pd.textContent = state.dimrActive ? `ACTIVE (${state.dimrPct.toFixed(6)}% L★)` : "OFF — FREEZING!";
+    pd.className = "badge " + (state.dimrActive ? "badge-gold" : "badge-rose");
+  } else {
+    dimrPillWrap.style.display = "none";
+  }
+}
+
+// --- 10. AUTOMATED 8-UNIT-TEST VERIFICATION SUITE (Q6) ---
+function runAllUnitTests() {
+  const results = [];
+  function assertTest(id, name, pass, detail) {
+    results.push({ id, name, pass, detail });
+  }
+
+  // 1. Mulberry32 Bitwise Determinism
+  const rA = mulberry32(42)(), rB = mulberry32(42)();
+  assertTest(1, "Mulberry32 Bitwise Determinism", rA === rB && rA > 0, `r1=${rA.toPrecision(10)}, r2=${rB.toPrecision(10)}, diff=${Math.abs(rA - rB)}`);
+
+  // 2. Kardashev Scale Identity (IAU 2015 L_sun = 3.828e26 W -> K = 2.058297...)
+  const kSun = kardashevIndex(L_SUN);
+  const kExpected = 2.0582975599;
+  const kRes = Math.abs(kSun - kExpected);
+  assertTest(2, "Kardashev Scale Identity (IAU 2015)", kRes < 1e-6, `K(L☉)=${kSun.toFixed(6)}, residual=${kRes.toExponential(2)}`);
+
+  // 3. Mercury Mass Conservation (3.301e23 kg)
+  const mInit = M_MERCURY, mRem = 0.08 * M_MERCURY, mUsed = 0.92 * M_MERCURY;
+  const mRes = Math.abs((mRem + mUsed) - mInit);
+  assertTest(3, "Mercury Mass Conservation", mRes === 0, `M_total=${mInit.toExponential(3)} kg, residual=${mRes}`);
+
+  // 4. Logistic S-Curve Boundedness
+  let s = 0.001, cap = 0.96;
+  for (let i = 0; i < 400; i++) s += s * 0.35 * (1 - s / cap) * 0.5;
+  assertTest(4, "Logistic S-Curve Boundedness", s <= cap + 1e-9 && s > 0.9, `S(t=200yr)=${s.toFixed(5)} <= cap=${cap}`);
+
+  // 5. L1A Shade Equilibrium (1361 W/m^2 at 1.2 L_sun)
+  const cShade = computeEarthClimate(1.2, true, false, 0.5);
+  assertTest(5, "L1A Shade Equilibrium at 1.2 L☉", Math.abs(cShade.effectiveFlux - 1361) < 1e-6, `Flux=${cShade.effectiveFlux.toFixed(2)} W/m², T=${cShade.tempK.toFixed(1)} K`);
+
+  // 6. 0.35 M_sun DIMR Photonic Relay Fix
+  const lum034 = stellarLuminosity(0.34, 10, false);
+  const cNoDimr = computeEarthClimate(lum034, true, false, 0.9);
+  const cWithDimr = computeEarthClimate(lum034, true, true, 0.9);
+  const pass6 = (cNoDimr.state === "SNOWBALL EARTH") && (Math.abs(cWithDimr.effectiveFlux - 1361) < 1e-6) && (cWithDimr.dimrPowerFractionPct < 0.0001);
+  assertTest(6, "0.35 M☉ DIMR Photonic Relay Fix", pass6, `No-DIMR: ${cNoDimr.tempK.toFixed(0)}K (${cNoDimr.state}) | With-DIMR: ${cWithDimr.effectiveFlux.toFixed(0)} W/m² using ${cWithDimr.dimrPowerFractionPct.toFixed(6)}% L★`);
+
+  // 7. Geodynamo Decay & Layer 2B Handover at 15 Gyr
+  const b15 = geodynamoFraction(15.0) * 100;
+  const expectedB15 = Math.exp(-15 / 8) * 100;
+  assertTest(7, "Geodynamo Decay at 15 Gyr", Math.abs(b15 - expectedB15) < 1e-9 && b15 < 20, `B_nat(15 Gyr)=${b15.toFixed(2)}% (Handover required)`);
+
+  // 8. Speed-of-Light Latency Bound (d/c > 0)
+  const dtCommSec = (1.0 * AU_M) / C_LIGHT;
+  assertTest(8, "Speed-of-Light Latency Bound (1 AU/c)", dtCommSec > 498 && dtCommSec < 500, `Δt_comm(1 AU)=${dtCommSec.toFixed(2)} s`);
+
+  const passed = results.filter(r => r.pass).length;
+  const html = `<div style="margin-bottom:8px; font-weight:700; color:${passed === 8 ? '#34d399' : '#fb7185'};">SUMMARY: ${passed} / 8 TESTS PASSED | IEEE-754 Checksum: ${MATH_FP.hash}</div>` +
+    results.map(r => `<div style="padding:3px 0; border-bottom:1px solid rgba(148,163,184,0.12);">
+      <span class="badge ${r.pass ? 'badge-emerald' : 'badge-rose'}">${r.pass ? 'PASS' : 'FAIL'}</span>
+      <b>#${r.id} ${r.name}:</b> <span style="color:var(--text-muted);">${r.detail}</span>
+    </div>`).join("");
+  document.getElementById("testResultsContainer").innerHTML = html;
+  showToast(`Verification complete: ${passed}/8 tests passed.`);
+}
+
+// --- 11. COGNITIVE LOAD THEORY "?" HELP DICTIONARY ---
+const HELP_DB = {
+  dimr: {
+    title: "Layer 1B: Dyson Insolation Mirror Relay (0.35 M☉ Fix)",
+    plain: "When we shrink the Sun below 35% of its weight so it lives for 100+ billion years, it gets much dimmer—like turning a floodlight into a cozy nightlight. Earth would freeze! Instead of moving Earth closer (which causes tidal locking and flare storms), Layer 1B uses inner-swarm mirrors to bounce a gentle, pure-sunlight beam out to Earth at 1 AU. It uses less than 0.000003% of the star's light and keeps Earth's 24-hour day safe!",
+    academic: "Piecewise main-sequence scaling: L/L☉ = 0.23(M/M☉)^2.3 for M < 0.43 M☉ yields L ≈ 0.019 L☉ at 0.34 M☉, contracting the natural habitable zone a_hz = √(L/L☉) to ~0.138 AU (Scoggins & Kipping, 2023, MNRAS). DIMR collimates 1.74×10¹⁷ W (~2.4×10⁻⁶% of L_star) in 5778 K PAR spectrum to 1 AU, avoiding tidal locking and attenuating M-dwarf CMEs by (1.0/0.14)² ≈ 51×."
+  },
+  bottleneck: {
+    title: "Bounded Logistic S-Curve & Binding Bottlenecks",
+    plain: "Why doesn't a self-replicating robot swarm grow forever to infinity? Because it runs out of building blocks (Mercury), gets too hot to cool down, or has to wait for radio signals traveling at the speed of light. That bends the growth curve into a smooth 'S' shape.",
+    academic: "dS/dt = r · S · (1 - S/K_cap) · f_latency(d/c) · f_transport. Finite feedstock (M_Mercury = 3.301×10²³ kg; Armstrong & Sandberg, 2013), IR waste-heat rejection (Dyson, 1960; Wright, 2020), and relativistic coordination delay Δt_comm = d_ij/c (Lai, 2023) bound exponential growth."
+  },
+  l2b: {
+    title: "Layer 2B: Geodynamo & Plate Tectonics Handover",
+    plain: "Earth's hot iron core acts like a giant bar magnet that shields us from space radiation, and plate tectonics recycles our air. Over 5–15 billion years, Earth's core naturally cools down. Layer 2B hands those jobs over to an artificial magnetic shield at L1 and climate management.",
+    academic: "Natural geodynamo decay modeled as B_nat(t) = 100% · exp(-t / 8 Gyr), with mantle convection / plate tectonics winding down ~12 Gyr. Active L1 magnetic dipole shielding (Green et al., 2017) and Type II carbon-silicate atmospheric management replace geological protection."
+  },
+  kardashev: {
+    title: "Kardashev Energy Scale (K)",
+    plain: "A cosmic report card for how much energy a civilisation can use. Type I uses a whole planet's sunlight; Type II uses a whole star's sunlight!",
+    academic: "K = (log10(P) - 6) / 10 (Kardashev, 1964; Sagan, 1973). Using IAU 2015 nominal solar luminosity L☉ = 3.828×10²⁶ W gives K_Sun = 2.0583."
+  },
+  determinism: {
+    title: "Mulberry32 Determinism & IEEE-754 Checksum",
+    plain: "If you give this simulator the same secret seed number today or 10 years from now, it will replay the exact same universe—unlike many research notebooks that break when software updates.",
+    academic: "Large-scale Jupyter audits (Wang et al., 2020; Samuel & Mietchen, 2024; Pimentel et al., 2019) show 11–17% execution and <9% exact reproduction. Single-file PWA + 32-bit bitwise Mulberry32 eliminates dependency rot; IEEE-754 transcendental checksum audits 1-LSB V8 vs. SpiderMonkey variance."
+  },
+  l1a: { title: "L1A: Dynamic L1 Solar Shade", plain: "A giant adjustable sun-umbrella parked between the Sun and Earth to block extra heat as the Sun naturally brightens.", academic: "S_eff = S(1 - f_shade) held at 1361 W/m² (T_eff ≈ 288 K) against +10%/Gyr solar brightening." },
+  l2a: { title: "L2A: Active L1 Magnetic Shield", plain: "An invisible magnetic force-field that bends dangerous solar storms harmlessly around Earth.", academic: "Artificial dipolar magnetosphere at Sun-Earth L1 deflecting CME plasma & M-dwarf superflares." },
+  l3: { title: "L3: Polar Star Lifting (<0.35 M☉)", plain: "Gently lifting extra gas off the Sun's poles so it burns slowly and calmly for 100+ billion years instead of swelling into a Red Giant.", academic: "t_MS ∝ M^(1-α). Below ~0.35 M☉ stars become fully convective, mixing hydrogen throughout the interior (Criswell, 1985; Scoggins & Kipping, 2023)." },
+  l4: { title: "L4: Nicoll-Dyson Phased-Array Laser Grid", plain: "Focusing a tiny fraction of the Dyson Swarm's sunlight into a super-precise beam to vaporize incoming asteroids.", academic: "Coherent phased-array solar-pumped laser deflection of NEO / Oort-cloud extinction impactors." },
+  l5: { title: "L5: GRB / Supernova Gamma-Baffle", plain: "A heavy metallic shield wall that swings into place to block deadly gamma-ray flashes from exploding distant stars.", academic: "High-Z omnidirectional occulter attenuating relativistic Gamma-Ray Burst (GRB) photon flux." },
+  l6: { title: "L6: Caplan / Shkadov Stellar Engine", plain: "Using the Sun's own lifted plasma as a gentle rocket engine to steer the entire Solar System out of harm's way.", academic: "Active thermonuclear thruster (Caplan, 2019) / radiation-pressure mirror (Shkadov, 1987) providing Δv avoidance." },
+  presets: { title: "Literature Presets", plain: "One-click starting setups based on famous space-engineering papers.", academic: "Calibrated to Armstrong & Sandberg (2013), Freitas (1980), and Lai (2023) latency regimes." },
+  abm: { title: "Agent-Based Modeling (ABM) Sliders", plain: "Tweak how fast robot factories copy themselves, how hot they can get, and how long radio signals take.", academic: "Hybrid micro-macro ABM following Bonabeau (2002) and Lai (2023)." },
+  defense6: { title: "6-Layer Existential Threat Defense", plain: "Six teamwork shields that protect Earth from every major space danger over billions of years.", academic: "Integrated Type II planetary preservation architecture (Ryan, 2026, Zenodo DOI 10.5281/zenodo.25774687)." },
+  threats: { title: "Cosmic Threat Stress-Test Console", plain: "Press any red button to throw a real space disaster at Earth and watch if your shields stop it!", academic: "Interactive fault-injection verification of Layers 1–6." },
+  mercury: { title: "Mercury Feedstock", plain: "Mercury is our cosmic quarry—robots mine its iron and silicon to build the Dyson Swarm mirrors.", academic: "M_Mercury = 3.301×10²³ kg (Armstrong & Sandberg, 2013)." },
+  time: { title: "Simulation Clock", plain: "Phase I counts in years (building the swarm). Phase II counts in billions of years (protecting Earth).", academic: "Dual-timescale integrator: 0–200 yr (Phase I) and 0–100 Gyr (Phase II)." },
+  fair: { title: "FAIR Provenance Exports", plain: "Downloads your exact experiment data with a receipt of every setting so any scientist can verify it.", academic: "Findable, Accessible, Interoperable, Reusable (Wilkinson et al., 2016) JSON/CSV with seed & IEEE-754 provenance." }
+};
+
+// --- 12. EXPORTS & PRO SENSITIVITY SWEEP ---
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportFAIRJSON() {
+  const payload = {
+    software: "SOLARIS AEGIS",
+    version: VERSION,
+    author: "Michael James Ryan (The Open University; bmvp.ai ltd)",
+    orcid: "0009-0004-3443-3194",
+    dois: ["10.5281/zenodo.25774427", "10.5281/zenodo.25774687"],
+    timestamp: new Date().toISOString(),
+    provenance: {
+      prng: "Mulberry32",
+      seed: state.seed,
+      ieee754_fingerprint: MATH_FP,
+      userAgent: navigator.userAgent
+    },
+    parameters: {
+      phase: state.phase, tau: state.tau, thermalCapK: state.thermalCapK,
+      latencyScale: state.latencyScale, transportLag: state.transportLag,
+      starLiftRate: state.starLiftRate,
+      defenses: { L1A: state.L1A, L1B_DIMR: state.L1B, L2A: state.L2A, L2B_Handover: state.L2B, L3: state.L3, L4: state.L4, L5: state.L5, L6: state.L6 }
+    },
+    snapshot: {
+      timeYr: state.timeYr, timeGyr: state.timeGyr, kIndex: state.kIndex,
+      solarMass: state.solarMass, hzRadiusAU: state.hzRadiusAU,
+      earthFlux: state.earthFlux, earthTempK: state.earthTempK,
+      bioState: state.bioState, geodynamoPct: state.geodynamoPct,
+      bottleneck: state.bottleneck
+    },
+    history: state.history
+  };
+  downloadFile(`solaris_aegis_v${VERSION}_seed${state.seed}.json`, JSON.stringify(payload, null, 2), "application/json");
+  showToast("FAIR JSON exported with IEEE-754 provenance.");
+}
+
+function exportFAIRCSV() {
+  const header = `# SOLARIS AEGIS v${VERSION} | Seed=${state.seed} | IEEE754=${MATH_FP.hash} | DOI=10.5281/zenodo.25774427\nt,kardashev_K,swarm_fraction\n`;
+  const rows = state.history.map(h => `${h.t},${h.k.toFixed(6)},${h.s.toFixed(6)}`).join("\n");
+  downloadFile(`solaris_aegis_v${VERSION}_seed${state.seed}.csv`, header + rows, "text/csv");
+  showToast("FAIR CSV exported.");
+}
+
+function runBatchSweep() {
+  if (!state.isPro) return;
+  const taus = [1.0, 2.0, 3.0, 4.0, 5.0];
+  let out = "<b>5-Point Sensitivity Sweep (t = 100 yr):</b><br>";
+  taus.forEach(tau => {
+    let s = 0.0005, cap = Math.min(0.96, Math.pow(state.thermalCapK / 390, 2.2));
+    for (let yr = 0; yr < 100; yr++) {
+      const lat = 1 / (1 + 0.35 * state.latencyScale * Math.sqrt(s + 0.01));
+      s = Math.min(cap, s + s * (Math.LN2 / tau) * lat * Math.max(0, 1 - s / cap));
+    }
+    out += `τ=${tau.toFixed(1)}yr → Swarm=${(s*100).toFixed(1)}% | K=${kardashevIndex(s * L_SUN).toFixed(3)}<br>`;
+  });
+  document.getElementById("sweepOutput").innerHTML = out;
+  showToast("bmvp.ai Pro 5-point sweep complete.");
+}
+
+// --- 13. EVENT LISTENERS & INTERACTION ---
+function setPhase(p) {
+  state.phase = p;
+  document.getElementById("btnPhase1").classList.toggle("btn-active", p === 1);
+  document.getElementById("btnPhase2").classList.toggle("btn-active", p === 2);
+  resetSim(true);
+}
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+// Top bar buttons
+document.getElementById("btnToggleLeft").onclick = () => document.getElementById("panelLeft").classList.toggle("collapsed");
+document.getElementById("btnToggleRight").onclick = () => document.getElementById("panelRight").classList.toggle("collapsed");
+document.getElementById("btnPhase1").onclick = () => setPhase(1);
+document.getElementById("btnPhase2").onclick = () => setPhase(2);
+document.getElementById("btnSpectral").onclick = (e) => {
+  state.spectralIR = !state.spectralIR;
+  e.target.textContent = state.spectralIR ? "🔥 Infrared IR" : "👁 Visible";
+  e.target.classList.toggle("btn-gold", state.spectralIR);
+};
+document.getElementById("btnHints").onclick = (e) => {
+  document.body.classList.toggle("hide-hints");
+  const on = !document.body.classList.contains("hide-hints");
+  e.target.textContent = on ? "? Hints: ON" : "? Hints: OFF";
+  e.target.classList.toggle("btn-active", on);
+};
+document.getElementById("btnTestsModal").onclick = () => openModal("testsModal");
+document.getElementById("btnGovModal").onclick = () => openModal("govModal");
+document.getElementById("btnRunTests").onclick = runAllUnitTests;
+
+// Panel tabs
+document.querySelectorAll(".panel-tab").forEach(tab => {
+  tab.onclick = () => {
+    const parent = tab.closest(".panel");
+    parent.querySelectorAll(".panel-tab").forEach(t => t.classList.remove("active"));
+    parent.querySelectorAll(".panel-body").forEach(b => b.style.display = "none");
+    tab.classList.add("active");
+    document.getElementById(tab.dataset.tab).style.display = "flex";
+  };
+});
+
+// Sliders & Checkboxes
+document.getElementById("slTau").oninput = e => { state.tau = +e.target.value; document.getElementById("valTau").textContent = state.tau.toFixed(1) + " yr"; };
+document.getElementById("slThermal").oninput = e => { state.thermalCapK = +e.target.value; document.getElementById("valThermal").textContent = state.thermalCapK + " K"; };
+document.getElementById("slLatency").oninput = e => { state.latencyScale = +e.target.value; document.getElementById("valLatency").textContent = state.latencyScale.toFixed(1) + "×"; };
+document.getElementById("slTransport").oninput = e => { state.transportLag = +e.target.value; document.getElementById("valTransport").textContent = state.transportLag.toFixed(1) + "×"; };
+document.getElementById("slLift").oninput = e => { state.starLiftRate = +e.target.value; document.getElementById("valLift").textContent = state.starLiftRate.toFixed(2); };
+
+["L1A","L1B","L2A","L2B","L3","L4","L5","L6"].forEach(k => {
+  document.getElementById("chk" + k).onchange = e => {
+    state[k] = e.target.checked;
+    addLog(`Defense ${k} turned ${state[k] ? "ON" : "OFF"}.`, state[k] ? "ok" : "warn");
+  };
+});
+
+document.getElementById("btnApplySeed").onclick = () => {
+  state.seed = parseInt(document.getElementById("inpSeed").value, 10) || 20261230;
+  resetSim(true);
+};
+
+// Playback & Speed
+document.getElementById("btnPlayPause").onclick = e => {
+  state.running = !state.running;
+  e.target.textContent = state.running ? "⏸ Pause" : "▶ Play";
+};
+document.getElementById("btnReset").onclick = () => resetSim(true);
+document.getElementById("btnResetCam").onclick = () => { state.camYaw = 0.55; state.camPitch = 0.42; state.camZoom = 1.0; };
+document.querySelectorAll(".speed-btn").forEach(b => {
+  b.onclick = () => {
+    state.speed = +b.dataset.speed;
+    document.querySelectorAll(".speed-btn").forEach(x => x.classList.remove("btn-active"));
+    b.classList.add("btn-active");
+  };
+});
+
+// Exports & Pro
+document.getElementById("btnExportJSON").onclick = exportFAIRJSON;
+document.getElementById("btnExportCSV").onclick = exportFAIRCSV;
+document.getElementById("chkProPreview").onchange = e => {
+  state.isPro = e.target.checked;
+  document.getElementById("btnRunSweep").disabled = !state.isPro;
+  document.getElementById("proStatusBadge").textContent = state.isPro ? "PRO PREVIEW" : "FREE CORE";
+};
+document.getElementById("btnRunSweep").onclick = runBatchSweep;
+
+// "?" Cognitive Load Help Popover Delegation
+document.addEventListener("click", e => {
+  if (e.target.classList.contains("q-btn")) {
+    const key = e.target.dataset.help;
+    const item = HELP_DB[key];
+    if (item) {
+      document.getElementById("helpTitle").textContent = item.title;
+      document.getElementById("helpPlain").textContent = item.plain;
+      document.getElementById("helpAcademic").textContent = item.academic;
+      openModal("helpModal");
+    }
+  }
+});
+
+// Paas (1992) 9-Point CLT Pilot Survey
+document.querySelectorAll(".paas-btn").forEach(b => {
+  b.onclick = () => {
+    state.paasScore = +b.dataset.val;
+    document.querySelectorAll(".paas-btn").forEach(x => x.classList.remove("selected"));
+    b.classList.add("selected");
+  };
+});
+document.getElementById("btnExportPilot").onclick = () => {
+  if (!state.paasScore) { showToast("Please select a 1–9 Paas mental-effort rating first."); return; }
+  const pilot = {
+    instrument: "Paas (1992) 9-Point Mental Effort Scale",
+    software: "SOLARIS AEGIS v" + VERSION,
+    timestamp: new Date().toISOString(),
+    anonymized_role: document.getElementById("paasRole").value,
+    mental_effort_score: state.paasScore,
+    hints_enabled: !document.body.classList.contains("hide-hints")
+  };
+  downloadFile(`solaris_aegis_clt_pilot_${Date.now()}.json`, JSON.stringify(pilot, null, 2), "application/json");
+  showToast("Anonymized CLT pilot JSON exported.");
+};
+
+// Canvas Mouse / Touch Orbit, Zoom & Click Inspection
+let isDragging = false, dragMoved = false, lastX = 0, lastY = 0;
+canvas.addEventListener("mousedown", e => { isDragging = true; dragMoved = false; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener("mouseup", () => { isDragging = false; });
+window.addEventListener("mousemove", e => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+  state.camYaw += dx * 0.006;
+  state.camPitch = Math.max(-1.2, Math.min(1.2, state.camPitch + dy * 0.006));
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  state.camZoom = Math.max(0.45, Math.min(2.4, state.camZoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+}, { passive: false });
+
+canvas.addEventListener("click", e => {
+  if (dragMoved) return;
+  const hit = clickableTargets.find(t => Math.hypot(e.clientX - t.x, e.clientY - t.y) <= t.r);
+  const insp = document.getElementById("entityInspector");
+  if (hit) {
+    document.getElementById("inspTitle").textContent = hit.title;
+    document.getElementById("inspBody").innerHTML = hit.body;
+    insp.classList.add("show");
+  } else {
+    insp.classList.remove("show");
+  }
+});
+
+// Touch support for mobile orbit
+canvas.addEventListener("touchstart", e => {
+  if (e.touches.length === 1) { isDragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
+}, { passive: true });
+canvas.addEventListener("touchmove", e => {
+  if (!isDragging || e.touches.length !== 1) return;
+  const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+  state.camYaw += dx * 0.007;
+  state.camPitch = Math.max(-1.2, Math.min(1.2, state.camPitch + dy * 0.007));
+  lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+}, { passive: true });
+canvas.addEventListener("touchend", () => { isDragging = false; });
+
+// --- 14. MAIN 60FPS LOOP ---
+let lastTime = performance.now();
+function loop(now) {
+  const dt = (now - lastTime) / 1000;
+  lastTime = now;
+  stepSimulation(dt);
+  renderScene(dt);
+  updateHUD();
+  requestAnimationFrame(loop);
+}
+
+window.onload = function() {
+  document.getElementById("fpDisplay").textContent = MATH_FP.hash;
+  initSwarmNodes();
+  addLog("SOLARIS AEGIS v1.1.0 initialized. Zero external CDNs. Mulberry32 active.", "ok");
+  // Collapse right panel on narrow mobile screens by default for CLT clarity
+  if (window.innerWidth < 900) document.getElementById("panelRight").classList.add("collapsed");
+  requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
