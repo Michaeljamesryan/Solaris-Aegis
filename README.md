@@ -3,7 +3,7 @@
 
 *Invented and architected by Michael James Ryan (The Open University; bmvp.ai ltd)*
 
-> **DOI:** *(Paste your Zenodo DOI badge here after publishing Release v1.0.0)*
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25774427.svg)](https://doi.org/10.5281/zenodo.25774427)
 
 ## Overview
 **SOLARIS AEGIS** is a deterministic, zero-dependency Progressive Web App (PWA) simulating the transition from a Type I to a Type II Kardashev civilisation via self-replicating Dyson Swarm construction, integrated with a **6-Layer Existential Threat Defense Suite**:
@@ -25,8 +25,8 @@
 2. Double-click `index.html` to open it in Chrome, Edge, Firefox, or Safari—or serve it locally via `python -m http.server 8000` and visit `http://localhost:8000`.
 
 ## Citation
-Please use the **"Cite this repository"** button in the GitHub sidebar (powered by `CITATION.cff`), or cite the Zenodo DOI once minted.
+Cite the Zenodo DOI directly: [10.5281/zenodo.25774427](https://doi.org/10.5281/zenodo.25774427).
 
 ## License (Dual-Licensed)
 - **Open-Source Core (Academic & Personal Use):** Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See `LICENSE` for full terms.
-- **Commercial Licensing & `bmvp.ai Pro`:** For commercial deployment, white-labeling, institutional/school site licenses, museum kiosks, or Pro batch-analytics features, contact **bmvp.ai ltd** ([bmvp.ai](https://bmvp.ai)).
+- **Commercial Licensing & `bmvp.ai Pro`:** For commercial deployment, white-labeling, institutional/school site licenses, museum kiosks, or Pro batch-analytics features, contact **michael@bmvp.ai** ([bmvp.ai ltd](https://bmvp.ai)).
